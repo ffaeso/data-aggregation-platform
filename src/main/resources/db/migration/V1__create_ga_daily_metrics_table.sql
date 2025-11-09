@@ -1,4 +1,4 @@
-CREATE TABLE ga_daily_metrics
+CREATE TABLE ga_metrics
 (
     id          BIGSERIAL PRIMARY KEY,
     new_users   INTEGER NOT NULL,
@@ -7,4 +7,4 @@ CREATE TABLE ga_daily_metrics
 );
 
 -- create index for fast date-based queries (most recent first)
-CREATE INDEX idx_ga_metrics_date ON ga_daily_metrics (metric_date DESC);
+CREATE INDEX idx_ga_metrics_date ON ga_metrics (metric_date DESC);
