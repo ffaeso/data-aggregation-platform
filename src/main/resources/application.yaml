@@ -1,6 +1,6 @@
 spring:
   application:
-    name: backend
+  name: backend
 
   datasource:
     url: jdbc:postgresql://localhost:5432/fundamentallydance
@@ -16,3 +16,22 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+google:
+  analytics:
+    property-id: ${GA_PROPERTY_ID}
+    credentials:
+      type: ${GA_CREDENTIALS_TYPE}
+      project-id: ${GA_PROJECT_ID}
+      private-key-id: ${GA_PRIVATE_KEY_ID}
+      private-key: ${GA_PRIVATE_KEY}
+      client-email: ${GA_CLIENT_EMAIL}
+      client-id: ${GA_CLIENT_ID}
+      auth-uri: ${GA_AUTH_URI}
+      token-uri: ${GA_TOKEN_URI}
+      auth-provider-cert-url: ${GA_AUTH_PROVIDER_CERT_URL}
+      client-cert-url: ${GA_CLIENT_CERT_URL}
