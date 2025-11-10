@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.PostConstruct;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -31,6 +32,7 @@ public class EmailMonitorServiceImpl implements IEmailMonitorService {
     /**
      * Checks for new emails every day at 2:00 PM MYT
      */
+    @PostConstruct
     @Scheduled(cron = "0 0 14 * * *", zone = "Asia/Kuala_Lumpur")
     @Override
     public void monitorEmails() {
