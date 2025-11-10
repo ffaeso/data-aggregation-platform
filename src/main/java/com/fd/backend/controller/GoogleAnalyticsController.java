@@ -18,12 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class GoogleAnalyticsController {
   private final IGoogleAnalyticsService googleAnalyticsService;
 
-  @PostMapping("/backfill")
-  public ResponseEntity<ResponseDto> triggerBackfill() {
-    log.info("Backfill endpoint triggered");
-    googleAnalyticsService.backfill();
+  @PostMapping("/sync")
+  public ResponseEntity<ResponseDto> syncGoogleAnalyticsMetrics() {
+    log.info("Sync Google Analytics metrics endpoint triggered");
+    googleAnalyticsService.sync();
 
     return ResponseEntity.ok(
-        new ResponseDto(HttpStatus.OK.toString(), "Backfill completed sucecssfully"));
+        new ResponseDto(HttpStatus.OK.toString(), "Google Analytics sync completed successfully"));
   }
 }

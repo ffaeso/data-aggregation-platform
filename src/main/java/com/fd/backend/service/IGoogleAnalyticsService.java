@@ -1,19 +1,12 @@
 package com.fd.backend.service;
 
-import com.fd.backend.dto.GoogleAnalyticsMetricDto;
-import java.util.List;
-
 public interface IGoogleAnalyticsService {
   /**
-   * Backfills all GA metrics from the beginning of time
+   * This method is used to sync data with Google Analytics platform.
    *
-   * @return List of metrics (does not persist)
+   * <p>It will check if there is data in the database, if there is, it will sync from the latest
+   * metric to now() If there is no data in the database, it will backfill all the historic metric
+   * data from beginning of time to now()
    */
-  List<GoogleAnalyticsMetricDto> fetchHistoricalMetrics();
-
-  /** Backfills all historical Google Analytics Data into the database */
-  void backfill();
-
-  /** Syncs Google Analytics data into the database from the latest date to now */
-  void syncFromLatestUpdate();
+  void sync();
 }

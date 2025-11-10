@@ -1,7 +1,6 @@
 package com.fd.backend.service.impl;
 
 import com.fd.backend.config.GoogleAnalyticsConfig;
-import com.fd.backend.dto.GoogleAnalyticsMetricDto;
 import com.fd.backend.entity.GoogleAnalyticsMetric;
 import com.fd.backend.repository.GoogleAnalyticsMetricRepository;
 import com.fd.backend.service.IGoogleAnalyticsService;
@@ -23,17 +22,43 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
   private final GoogleAnalyticsConfig analyticsConfig;
 
   @Override
-  public List<GoogleAnalyticsMetricDto> fetchHistoricalMetrics() {
+  public void sync() {
     LocalDate endDate = LocalDate.now();
-    log.info(
-        "Fetching all historical Google Analytics metrics from {} to {}", GA_START_DATE, endDate);
 
+    // check if we have any data
+    LocalDate startDate =
+        googleAnalyticsMetricRepository
+            .findLatestMetricDate()
+            .map(date -> date.plusDays(1))
+            .orElse(GA_START_DATE);
+
+    log.info(
+        startDate.equals(GA_START_DATE)
+            ? "Starting Google Analytics backfill from {}"
+            : "Starting Google Analytics sync from {} to {}",
+        startDate,
+        endDate);
+
+    if (startDate.isAfter(endDate)) {
+      log.info("Database already up-to-date. No sync will be performed.");
+      return;
+    }
+
+    List<GoogleAnalyticsMetric> metrics = fetchMetrics(startDate, endDate);
+
+    googleAnalyticsMetricRepository.saveAll(metrics);
+
+    log.info("Saved {} metrics from Google Analytics into database.", metrics.size());
+  }
+
+  private List<GoogleAnalyticsMetric> fetchMetrics(LocalDate startDate, LocalDate endDate) {
+    log.info("Fetching Google Analytics metrics from {} to {}", startDate, endDate);
     RunReportRequest request =
         RunReportRequest.newBuilder()
             .setProperty(analyticsConfig.getPropertyId())
             .addDateRanges(
                 DateRange.newBuilder()
-                    .setStartDate(GA_START_DATE.toString())
+                    .setStartDate(startDate.toString())
                     .setEndDate(endDate.toString())
                     .build())
             .addDimensions(Dimension.newBuilder().setName("date").build())
@@ -42,62 +67,24 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
             .build();
     RunReportResponse response = analyticsDataClient.runReport(request);
 
-    // DEBUG: Log metric headers to see what we're actually getting
-    log.info("Metric headers from API:");
-    response.getMetricHeadersList().forEach(header ->
-        log.info("  - {}", header.getName())
-    );
-
-    // DEBUG: Log first 3 rows to see actual data
-    log.info("First 3 rows of data:");
-    response.getRowsList().stream().limit(3).forEach(row -> {
-        log.info("  Date: {}, Metric[0]: {}, Metric[1]: {}",
-            row.getDimensionValues(0).getValue(),
-            row.getMetricValues(0).getValue(),
-            row.getMetricValues(1).getValue()
-        );
-    });
-
     DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyyMMdd");
 
-    List<GoogleAnalyticsMetricDto> metrics =
+    List<GoogleAnalyticsMetric> metrics =
         response.getRowsList().stream()
             .map(
-                row ->
-                    new GoogleAnalyticsMetricDto(
-                        Integer.parseInt(row.getMetricValues(0).getValue()),
-                        Integer.parseInt(row.getMetricValues(1).getValue()),
-                        LocalDate.parse(row.getDimensionValues(0).getValue(), dtf).toString()))
+                row -> {
+                  var newUsers = Integer.parseInt(row.getMetricValues(0).getValue());
+                  var totalUsers = Integer.parseInt(row.getMetricValues(1).getValue());
+                  var metricDate = LocalDate.parse(row.getDimensionValues(0).getValue(), dtf);
+                  return GoogleAnalyticsMetric.builder()
+                      .newUsers(newUsers)
+                      .totalUsers(totalUsers)
+                      .metricDate(metricDate)
+                      .build();
+                })
             .toList();
 
     log.info("Fetched {} metric records from Google Analytics", metrics.size());
     return metrics;
-  }
-
-  @Override
-  public void backfill() {
-    log.info("Attempting backfill of all Google Analytics metrics");
-
-    List<GoogleAnalyticsMetricDto> metrics = fetchHistoricalMetrics();
-
-    List<GoogleAnalyticsMetric> entities =
-        metrics.stream()
-            .map(
-                dto ->
-                    GoogleAnalyticsMetric.builder()
-                        .metricDate(LocalDate.parse(dto.date()))
-                        .newUsers(dto.newUsers())
-                        .totalUsers(dto.totalUsers())
-                        .build())
-            .toList();
-
-    var savedEntities = googleAnalyticsMetricRepository.saveAll(entities);
-
-    log.info("Backfill completed. Saved {} records to database", savedEntities.size());
-  }
-
-  @Override
-  public void syncFromLatestUpdate() {
-    throw new UnsupportedOperationException("Not supported yet.");
   }
 }
