@@ -61,8 +61,8 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
    * Fetches metrics in 90-day chunks to avoid Meta API limits.
    *
    * <p>Meta's Insights API has limits on date range size when using daily breakdown. This method
-   * breaks large date ranges into smaller chunks and fetches them concurrently using virtual threads.
-   * Virtual threads are ideal for I/O-bound operations like API calls.
+   * breaks large date ranges into smaller chunks and fetches them concurrently using virtual
+   * threads. Virtual threads are ideal for I/O-bound operations like API calls.
    */
   private List<MetaMetric> fetchMetricsInChunks(LocalDate fromDate, LocalDate toDate) {
     final int CHUNK_SIZE_DAYS = 90;
@@ -87,14 +87,12 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
       // create all futures first (starts all tasks concurrently)
       List<CompletableFuture<List<MetaMetric>>> futures =
           chunks.stream()
-              .map(dateRange -> CompletableFuture.supplyAsync(() -> fetchChunk(dateRange), executor))
+              .map(
+                  dateRange -> CompletableFuture.supplyAsync(() -> fetchChunk(dateRange), executor))
               .toList();
 
       // wait for all to complete and flatten results
-      return futures.stream()
-          .map(CompletableFuture::join)
-          .flatMap(List::stream)
-          .toList();
+      return futures.stream().map(CompletableFuture::join).flatMap(List::stream).toList();
     }
   }
 
@@ -103,7 +101,8 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
     try {
       return fetchMetrics(dateRange.start, dateRange.end);
     } catch (APIException e) {
-      log.error("Failed to fetch chunk {} to {}: {}", dateRange.start, dateRange.end, e.getMessage());
+      log.error(
+          "Failed to fetch chunk {} to {}: {}", dateRange.start, dateRange.end, e.getMessage());
       throw new RuntimeException("Meta API error: " + e.getMessage(), e);
     }
   }
