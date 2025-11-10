@@ -8,8 +8,10 @@ import com.google.analytics.data.v1beta.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import javax.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,33 +24,42 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
   private final GoogleAnalyticsConfig analyticsConfig;
 
   @Override
+  /**
+   * Run on startup after 5 seconds, then follow cronjob
+   *
+   * <p>3am EU/London time daily
+   */
+  @PostConstruct
+  @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
   public void sync() {
     LocalDate endDate = LocalDate.now();
 
-    // check if we have any data
+    // check latest date in database and sync from last 2 days to capture late-arriving GA4 events
     LocalDate startDate =
         googleAnalyticsMetricRepository
             .findLatestMetricDate()
-            .map(date -> date.plusDays(1))
+            .map(date -> date.minusDays(1))
             .orElse(GA_START_DATE);
 
     log.info(
         startDate.equals(GA_START_DATE)
-            ? "Starting Google Analytics backfill from {}"
+            ? "Starting Google Analytics backfill from {} to {}"
             : "Starting Google Analytics sync from {} to {}",
         startDate,
         endDate);
 
-    if (startDate.isAfter(endDate)) {
-      log.info("Database already up-to-date. No sync will be performed.");
-      return;
-    }
-
     List<GoogleAnalyticsMetric> metrics = fetchMetrics(startDate, endDate);
 
-    googleAnalyticsMetricRepository.saveAll(metrics);
+    metrics.forEach(
+        metric -> {
+          googleAnalyticsMetricRepository.upsertMetric(
+              metric.getNewUsers(),
+              metric.getTotalUsers(),
+              metric.getPagePath(),
+              metric.getMetricDate());
+        });
 
-    log.info("Saved {} metrics from Google Analytics into database.", metrics.size());
+    log.info("Upserted {} metrics from Google Analytics into database.", metrics.size());
   }
 
   private List<GoogleAnalyticsMetric> fetchMetrics(LocalDate startDate, LocalDate endDate) {
@@ -62,6 +73,7 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
                     .setEndDate(endDate.toString())
                     .build())
             .addDimensions(Dimension.newBuilder().setName("date").build())
+            .addDimensions(Dimension.newBuilder().setName("pagePath").build())
             .addMetrics(Metric.newBuilder().setName("newUsers").build())
             .addMetrics(Metric.newBuilder().setName("totalUsers").build())
             .build();
@@ -76,10 +88,12 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
                   var newUsers = Integer.parseInt(row.getMetricValues(0).getValue());
                   var totalUsers = Integer.parseInt(row.getMetricValues(1).getValue());
                   var metricDate = LocalDate.parse(row.getDimensionValues(0).getValue(), dtf);
+                  var pagePath = row.getDimensionValues(1).getValue();
                   return GoogleAnalyticsMetric.builder()
                       .newUsers(newUsers)
                       .totalUsers(totalUsers)
                       .metricDate(metricDate)
+                      .pagePath(pagePath)
                       .build();
                 })
             .toList();

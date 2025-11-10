@@ -4,12 +4,45 @@ import com.fd.backend.entity.GoogleAnalyticsMetric;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public interface GoogleAnalyticsMetricRepository
     extends JpaRepository<GoogleAnalyticsMetric, Long> {
   @Query("SELECT MAX(g.metricDate) FROM GoogleAnalyticsMetric g")
   Optional<LocalDate> findLatestMetricDate();
+
+  /**
+   * Upserts (INSERT or UPDATE) a Google Analytics metric using PostgreSQL's ON CONFLICT clause.
+   *
+   * <p>If a record with the same (page_path, metric_date) exists, it updates the metric values.
+   * Otherwise, it inserts a new record.
+   *
+   * @param newUsers The number of new users
+   * @param totalUsers The total number of users
+   * @param pagePath The page path
+   * @param metricDate The metric date
+   */
+  @Modifying
+  @Transactional
+  @Query(
+      value =
+          """
+      INSERT INTO ga_metrics (new_users, total_users, page_path, metric_date)
+      VALUES (:newUsers, :totalUsers, :pagePath, :metricDate)
+      ON CONFLICT (page_path, metric_date)
+      DO UPDATE SET
+          new_users = EXCLUDED.new_users,
+          total_users = EXCLUDED.total_users
+      """,
+      nativeQuery = true)
+  void upsertMetric(
+      @Param("newUsers") Integer newUsers,
+      @Param("totalUsers") Integer totalUsers,
+      @Param("pagePath") String pagePath,
+      @Param("metricDate") LocalDate metricDate);
 }
