@@ -18,7 +18,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
-  private static final LocalDate GA_START_DATE = LocalDate.of(2020, 1, 1);
+  // Set to 2023-01-01 to capture all historical data from Google Analytics
+  private static final LocalDate GA_START_DATE = LocalDate.of(2023, 1, 1);
   private final GoogleAnalyticsMetricRepository googleAnalyticsMetricRepository;
   private final BetaAnalyticsDataClient analyticsDataClient;
   private final GoogleAnalyticsConfig analyticsConfig;
@@ -64,41 +65,66 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
 
   private List<GoogleAnalyticsMetric> fetchMetrics(LocalDate startDate, LocalDate endDate) {
     log.info("Fetching Google Analytics metrics from {} to {}", startDate, endDate);
-    RunReportRequest request =
-        RunReportRequest.newBuilder()
-            .setProperty(analyticsConfig.getPropertyId())
-            .addDateRanges(
-                DateRange.newBuilder()
-                    .setStartDate(startDate.toString())
-                    .setEndDate(endDate.toString())
-                    .build())
-            .addDimensions(Dimension.newBuilder().setName("date").build())
-            .addDimensions(Dimension.newBuilder().setName("pagePath").build())
-            .addMetrics(Metric.newBuilder().setName("newUsers").build())
-            .addMetrics(Metric.newBuilder().setName("totalUsers").build())
-            .build();
-    RunReportResponse response = analyticsDataClient.runReport(request);
 
     DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyyMMdd");
+    List<GoogleAnalyticsMetric> allMetrics = new java.util.ArrayList<>();
 
-    List<GoogleAnalyticsMetric> metrics =
-        response.getRowsList().stream()
-            .map(
-                row -> {
-                  var newUsers = Integer.parseInt(row.getMetricValues(0).getValue());
-                  var totalUsers = Integer.parseInt(row.getMetricValues(1).getValue());
-                  var metricDate = LocalDate.parse(row.getDimensionValues(0).getValue(), dtf);
-                  var pagePath = row.getDimensionValues(1).getValue();
-                  return GoogleAnalyticsMetric.builder()
-                      .newUsers(newUsers)
-                      .totalUsers(totalUsers)
-                      .metricDate(metricDate)
-                      .pagePath(pagePath)
-                      .build();
-                })
-            .toList();
+    final int PAGE_SIZE = 10000; // GA4 API default limit
+    int offset = 0;
+    int pageCount = 0;
 
-    log.info("Fetched {} metric records from Google Analytics", metrics.size());
-    return metrics;
+    while (true) {
+      // Build request with pagination
+      RunReportRequest request =
+          RunReportRequest.newBuilder()
+              .setProperty(analyticsConfig.getPropertyId())
+              .addDateRanges(
+                  DateRange.newBuilder()
+                      .setStartDate(startDate.toString())
+                      .setEndDate(endDate.toString())
+                      .build())
+              .addDimensions(Dimension.newBuilder().setName("date").build())
+              .addDimensions(Dimension.newBuilder().setName("pagePath").build())
+              .addMetrics(Metric.newBuilder().setName("newUsers").build())
+              .addMetrics(Metric.newBuilder().setName("totalUsers").build())
+              .setLimit(PAGE_SIZE)
+              .setOffset(offset)
+              .build();
+
+      RunReportResponse response = analyticsDataClient.runReport(request);
+      pageCount++;
+
+      // Convert rows to metrics
+      List<GoogleAnalyticsMetric> pageMetrics =
+          response.getRowsList().stream()
+              .map(
+                  row -> {
+                    var newUsers = Integer.parseInt(row.getMetricValues(0).getValue());
+                    var totalUsers = Integer.parseInt(row.getMetricValues(1).getValue());
+                    var metricDate = LocalDate.parse(row.getDimensionValues(0).getValue(), dtf);
+                    var pagePath = row.getDimensionValues(1).getValue();
+                    return GoogleAnalyticsMetric.builder()
+                        .newUsers(newUsers)
+                        .totalUsers(totalUsers)
+                        .metricDate(metricDate)
+                        .pagePath(pagePath)
+                        .build();
+                  })
+              .toList();
+
+      allMetrics.addAll(pageMetrics);
+
+      // Check if we've fetched all data
+      if (pageMetrics.size() < PAGE_SIZE) {
+        // Last page (incomplete page means no more data)
+        break;
+      }
+
+      log.debug("Fetched page {} from GA (total records so far: {})", pageCount, allMetrics.size());
+      offset += PAGE_SIZE;
+    }
+
+    log.info("Fetched {} total records from {} pages from Google Analytics", allMetrics.size(), pageCount);
+    return allMetrics;
   }
 }
