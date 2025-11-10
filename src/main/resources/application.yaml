@@ -35,3 +35,22 @@ google:
       token-uri: ${GA_TOKEN_URI}
       auth-provider-cert-url: ${GA_AUTH_PROVIDER_CERT_URL}
       client-cert-url: ${GA_CLIENT_CERT_URL}
+
+email:
+  host: ${EMAIL_HOST}
+  username: ${EMAIL_USERNAME}
+  password: ${EMAIL_PASSWORD}
+  port: ${EMAIL_PORT:993}
+  protocol: ${EMAIL_PROTOCOL:imaps}
+  expected-sender: ${EMAIL_EXPECTED_SENDER}
+  subject-starts-with: ${EMAIL_SUBJECT_PREFIX}
+
+logging:
+  level:
+    org.apache.pdfbox: ERROR
+    org.apache.fontbox: ERROR
+
+task:
+  scheduling:
+    pool:
+      size: 2
