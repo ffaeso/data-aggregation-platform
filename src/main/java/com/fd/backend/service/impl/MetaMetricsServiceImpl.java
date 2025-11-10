@@ -13,6 +13,9 @@ import jakarta.annotation.PostConstruct;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -40,33 +43,28 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
 
     log.info("Starting Meta metrics sync from {} to {}", fromDate, toDate);
 
-    try {
-      List<MetaMetric> allMetrics = fetchMetricsInChunks(fromDate, toDate);
-      log.info("Fetched {} metric records from Meta Marketing API", allMetrics.size());
+    List<MetaMetric> allMetrics = fetchMetricsInChunks(fromDate, toDate);
+    log.info("Fetched {} metric records from Meta Marketing API", allMetrics.size());
 
-      allMetrics.forEach(
-          metric ->
-              metaMetricRepository.upsertMetric(
-                  metric.getCampaignName(),
-                  metric.getSpend(),
-                  metric.getAddToCart(),
-                  metric.getMetricDate()));
+    allMetrics.forEach(
+        metric ->
+            metaMetricRepository.upsertMetric(
+                metric.getCampaignName(),
+                metric.getSpend(),
+                metric.getAddToCart(),
+                metric.getMetricDate()));
 
-      log.info("Upserted {} metrics from Meta Marketing API into database.", allMetrics.size());
-    } catch (APIException e) {
-      log.error("Failed to fetch Meta metrics: {}", e.getMessage(), e);
-      throw new RuntimeException("Meta API error: " + e.getMessage(), e);
-    }
+    log.info("Upserted {} metrics from Meta Marketing API into database.", allMetrics.size());
   }
 
   /**
    * Fetches metrics in 90-day chunks to avoid Meta API limits.
    *
    * <p>Meta's Insights API has limits on date range size when using daily breakdown. This method
-   * breaks large date ranges into smaller chunks and fetches them in parallel.
+   * breaks large date ranges into smaller chunks and fetches them concurrently using virtual threads.
+   * Virtual threads are ideal for I/O-bound operations like API calls.
    */
-  private List<MetaMetric> fetchMetricsInChunks(LocalDate fromDate, LocalDate toDate)
-      throws APIException {
+  private List<MetaMetric> fetchMetricsInChunks(LocalDate fromDate, LocalDate toDate) {
     final int CHUNK_SIZE_DAYS = 90;
 
     // calculate all chunk date ranges upfront
@@ -82,31 +80,32 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
       chunkStart = chunkEnd.plusDays(1);
     }
 
-    log.info("Fetching Meta metrics in {} chunks (parallel)", chunks.size());
+    log.info("Fetching Meta metrics in {} chunks using virtual threads", chunks.size());
 
-    // fetch all chunks in parallel using parallel stream
-    List<MetaMetric> allMetrics =
-        chunks.parallelStream()
-            .flatMap(
-                dateRange -> {
-                  try {
-                    log.info(
-                        "Fetching Meta metrics chunk from {} to {}",
-                        dateRange.start,
-                        dateRange.end);
-                    return fetchMetrics(dateRange.start, dateRange.end).stream();
-                  } catch (APIException e) {
-                    log.error(
-                        "Failed to fetch chunk {} to {}: {}",
-                        dateRange.start,
-                        dateRange.end,
-                        e.getMessage());
-                    throw new RuntimeException("Meta API error: " + e.getMessage(), e);
-                  }
-                })
-            .toList();
+    // fetch all chunks concurrently using virtual threads
+    try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+      // create all futures first (starts all tasks concurrently)
+      List<CompletableFuture<List<MetaMetric>>> futures =
+          chunks.stream()
+              .map(dateRange -> CompletableFuture.supplyAsync(() -> fetchChunk(dateRange), executor))
+              .toList();
 
-    return allMetrics;
+      // wait for all to complete and flatten results
+      return futures.stream()
+          .map(CompletableFuture::join)
+          .flatMap(List::stream)
+          .toList();
+    }
+  }
+
+  private List<MetaMetric> fetchChunk(DateRange dateRange) {
+    log.info("Fetching Meta metrics chunk from {} to {}", dateRange.start, dateRange.end);
+    try {
+      return fetchMetrics(dateRange.start, dateRange.end);
+    } catch (APIException e) {
+      log.error("Failed to fetch chunk {} to {}: {}", dateRange.start, dateRange.end, e.getMessage());
+      throw new RuntimeException("Meta API error: " + e.getMessage(), e);
+    }
   }
 
   private List<MetaMetric> fetchMetrics(LocalDate fromDate, LocalDate toDate) throws APIException {
