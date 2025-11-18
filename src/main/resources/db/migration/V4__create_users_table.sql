@@ -5,7 +5,7 @@ CREATE TABLE users
     id         bigserial PRIMARY KEY,
     username   citext    NOT NULL UNIQUE,
     password   text      NOT NULL,
-    role       text      NOT NULL DEFAULT 'ADMIN',
+    role       text      NOT NULL DEFAULT 'USER',
     enabled    boolean   NOT NULL DEFAULT TRUE,
     created_at timestamp NOT NULL DEFAULT NOW(),
     updated_at timestamp NOT NULL DEFAULT NOW()

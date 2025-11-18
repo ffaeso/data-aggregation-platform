@@ -1,6 +1,5 @@
 package com.fd.backend.dto;
 
-import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 
@@ -14,7 +13,7 @@ import java.time.LocalDateTime;
  */
 public record ErrorResponseDto(
     String apiPath,
-    HttpStatus errorCode,
+    String errorCode,
     String errorMessage,
     LocalDateTime errorTime
 ) {}

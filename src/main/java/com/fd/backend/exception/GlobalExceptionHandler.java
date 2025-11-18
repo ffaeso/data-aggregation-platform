@@ -29,8 +29,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ErrorResponseDto errorResponseDto =
         new ErrorResponseDto(
             request.getDescription(false),
-            HttpStatus.INTERNAL_SERVER_ERROR,
-            "Something went wrong",
+            HttpStatus.INTERNAL_SERVER_ERROR.toString(),
+            exception.getMessage(),
             LocalDateTime.now());
 
     return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);

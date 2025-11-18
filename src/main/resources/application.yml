@@ -8,7 +8,9 @@ server:
         http-only: true
         same-site: strict
         name: FundamentallyDanceDataPlatformID
-      timeout: 30m
+      # if user idles for 60 minutes, invalidates cookie, if calls are made (any activity) -> resets 60m timer
+      # sessions last forever since maxAge is not set - assuming activity continues to reset timeout timer
+      timeout: 60m
 
 spring:
   application:
@@ -74,7 +76,7 @@ security:
   csrf:
     enabled: true
 
-user:
-  admin:
-    username: ${ADMIN_USERNAME}
-    password: ${ADMIN_PASSWORD}
+accounts:
+  master:
+    username: ${MASTER_USERNAME}
+    password: ${MASTER_PASSWORD}

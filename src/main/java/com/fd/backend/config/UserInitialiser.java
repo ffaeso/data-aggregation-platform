@@ -18,11 +18,11 @@ public class UserInitialiser implements ApplicationRunner {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
 
-  @Value("${user.admin.username}")
-  private String adminUsername;
+  @Value("${accounts.master.username}")
+  private String masterAccountUsername;
 
-  @Value("${user.admin.password}")
-  private String adminPassword;
+  @Value("${accounts.master.password}")
+  private String masterAccountPassword;
 
   private boolean isUnresolved(String value) {
     return value == null || value.isBlank() || value.matches("\\$?\\{.*\\}");
@@ -31,22 +31,22 @@ public class UserInitialiser implements ApplicationRunner {
   @Override
   public void run(ApplicationArguments args) throws Exception {
     // create new admin user
-    if (isUnresolved(adminUsername) || isUnresolved(adminPassword)) {
-      log.warn("Admin credentials not provided, empty, or unresolved. Skipping user initialisation");
+    if (isUnresolved(masterAccountUsername) || isUnresolved(masterAccountPassword)) {
+      log.warn("Master credentials not provided, empty, or unresolved. Skipping user initialisation");
       return;
     }
 
-    if (userRepository.findByUsername(adminUsername).isPresent()) {
-      log.info("Admin user '{}' already exists. Skipping.", adminUsername);
+    if (userRepository.findByUsername(masterAccountUsername).isPresent()) {
+      log.info("Master user '{}' already exists. Skipping.", masterAccountUsername);
       return;
     }
 
-    adminUsername = adminUsername.trim();
-    adminPassword = passwordEncoder.encode(adminPassword);
+    masterAccountUsername = masterAccountUsername.trim();
+    masterAccountPassword = passwordEncoder.encode(masterAccountPassword);
 
     var user =
-        User.builder().username(adminUsername).password(adminPassword).role("ADMIN").enabled(true).build();
+        User.builder().username(masterAccountUsername).password(masterAccountPassword).role("MASTER").enabled(true).build();
     userRepository.save(user);
-    log.info("Admin user '{}' created successfully.", adminUsername);
+    log.info("Master user '{}' created successfully.", masterAccountUsername);
   }
 }

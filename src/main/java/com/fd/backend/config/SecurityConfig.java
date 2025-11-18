@@ -95,7 +95,7 @@ public class SecurityConfig {
     var errorResponse =
         new ErrorResponseDto(
             request.getRequestURI(),
-            HttpStatus.UNAUTHORIZED,
+            HttpStatus.UNAUTHORIZED.toString(),
             "Authentication required",
             LocalDateTime.now());
 
@@ -119,7 +119,7 @@ public class SecurityConfig {
       var errorResponse =
           new ErrorResponseDto(
               request.getRequestURI(),
-              HttpStatus.UNAUTHORIZED,
+              HttpStatus.UNAUTHORIZED.toString(),
               "Authentication failed, invalid credentials",
               LocalDateTime.now());
 
