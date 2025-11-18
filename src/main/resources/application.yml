@@ -3,9 +3,9 @@ spring:
     name: backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/fundamentallydance
-    username: root
-    password: toor
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fundamentallydance}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:toor}
     driver-class-name: org.postgresql.Driver
 
   jpa:
