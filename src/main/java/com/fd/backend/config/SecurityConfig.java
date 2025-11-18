@@ -47,7 +47,22 @@ public class SecurityConfig {
               }
             })
         .authorizeHttpRequests(
-            auth -> auth.requestMatchers("/api/auth/**").permitAll().anyRequest().authenticated())
+            auth ->
+                auth.requestMatchers("/api/auth/**")
+                    .permitAll()
+                    .requestMatchers(
+                        "/",
+                        "/index.html",
+                        "/*.js",
+                        "/*.css",
+                        "/*.ico",
+                        "/*.png",
+                        "/*.jpg",
+                        "/*.svg",
+                        "/assets/**")
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated())
         .formLogin(
             form ->
                 form.loginProcessingUrl("/api/auth/login")
