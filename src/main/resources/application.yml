@@ -21,6 +21,10 @@ spring:
     enabled: true
     baseline-on-migrate: true
 
+  threads:
+    virtual:
+      enabled: true
+
 google:
   analytics:
     property-id: ${GA_PROPERTY_ID}
