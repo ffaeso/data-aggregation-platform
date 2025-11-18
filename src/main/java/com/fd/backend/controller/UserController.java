@@ -1,7 +1,14 @@
 package com.fd.backend.controller;
 
+import com.fd.backend.dto.ErrorResponseDto;
 import com.fd.backend.dto.UserDto;
 import com.fd.backend.entity.User;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -20,6 +27,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
   @GetMapping("/me")
+  @Operation(
+      summary = "Get current authenticated user",
+      description =
+          "Returns details of the currently authenticated user. "
+              + "Must be authenticated via /api/auth/login first. "
+              + "Session cookie is automatically sent by the browser.",
+      responses = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Current user details",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = UserDto.class))),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Not authenticated - missing or invalid session cookie",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = ErrorResponseDto.class)))
+      })
   public ResponseEntity<?> getCurrentUser(@AuthenticationPrincipal User user) {
     var userDto =
         new UserDto(
