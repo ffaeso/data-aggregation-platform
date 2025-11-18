@@ -59,7 +59,10 @@ public class SecurityConfig {
                         "/*.png",
                         "/*.jpg",
                         "/*.svg",
-                        "/assets/**")
+                        "/assets/**",
+                        "/swagger-ui/**",
+                        "/v3/api-docs/**",
+                        "/swagger-resources/**")
                     .permitAll()
                     .anyRequest()
                     .authenticated())
