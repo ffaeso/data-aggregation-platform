@@ -24,11 +24,15 @@ public class UserInitialiser implements ApplicationRunner {
   @Value("${user.admin.password}")
   private String adminPassword;
 
+  private boolean isUnresolved(String value) {
+    return value == null || value.isBlank() || value.matches("\\$?\\{.*\\}");
+  }
+
   @Override
   public void run(ApplicationArguments args) throws Exception {
     // create new admin user
-    if (adminUsername == null || adminPassword == null) {
-      log.warn("Admin credentials not provided. Skipping user initialisation");
+    if (isUnresolved(adminUsername) || isUnresolved(adminPassword)) {
+      log.warn("Admin credentials not provided, empty, or unresolved. Skipping user initialisation");
       return;
     }
 
