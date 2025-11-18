@@ -76,5 +76,5 @@ security:
 
 user:
   admin:
-    username: {ADMIN_USERNAME}
-    password: {ADMIN_PASSWORD}
+    username: ${ADMIN_USERNAME}
+    password: ${ADMIN_PASSWORD}
