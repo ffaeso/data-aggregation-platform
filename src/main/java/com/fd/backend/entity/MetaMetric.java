@@ -13,9 +13,7 @@ import lombok.*;
 @Entity
 @Table(
     name = "meta_metrics",
-    uniqueConstraints = {
-      @UniqueConstraint(columnNames = {"campaign_name", "metric_date"})
-    })
+    uniqueConstraints = {@UniqueConstraint(columnNames = {"campaign_name", "metric_date"})})
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

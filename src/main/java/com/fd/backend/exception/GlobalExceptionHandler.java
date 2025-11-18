@@ -21,21 +21,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @ControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-  @ExceptionHandler(GoogleAnalyticsException.class)
-  public ResponseEntity<ErrorResponseDto> handleGoogleAnalyticsException(
-      GoogleAnalyticsException exception, WebRequest request) {
-    log.error("Google Analytics error occurred: {}", exception.getMessage(), exception);
-
-    ErrorResponseDto errorResponseDto =
-        new ErrorResponseDto(
-            request.getDescription(false),
-            HttpStatus.BAD_GATEWAY,
-            exception.getMessage(),
-            LocalDateTime.now());
-
-    return new ResponseEntity<>(errorResponseDto, HttpStatus.BAD_GATEWAY);
-  }
-
   @ExceptionHandler({Exception.class})
   public ResponseEntity<ErrorResponseDto> handleGlobalException(
       Exception exception, WebRequest request) {
@@ -45,15 +30,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         new ErrorResponseDto(
             request.getDescription(false),
             HttpStatus.INTERNAL_SERVER_ERROR,
-            exception.getMessage(),
+            "Something went wrong",
             LocalDateTime.now());
 
     return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 
   /**
-   * Handles validation errors for request body fields annotated with validation constraints (e.g.,
-   * @NotNull, @Size, @Email).
+   * Handles validation errors for request body fields annotated with validation constraints
+   * (e.g., @NotNull, @Size, @Email).
    *
    * <p>This method is triggered when Spring's validation fails on controller method arguments
    * annotated with @Valid or @Validated.

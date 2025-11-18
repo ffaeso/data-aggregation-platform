@@ -1,3 +1,15 @@
+# PRODUCTION SETTINGS, MAKE SURE TO INJECT ENVVARS AT RUNTIME
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: strict
+        name: FundamentallyDanceDataPlatformID
+      timeout: 30m
+
 spring:
   application:
     name: backend
@@ -11,11 +23,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
+        format_sql: false
 
   flyway:
     enabled: true
@@ -57,3 +69,12 @@ logging:
   level:
     org.apache.pdfbox: ERROR
     org.apache.fontbox: ERROR
+
+security:
+  csrf:
+    enabled: true
+
+user:
+  admin:
+    username: {ADMIN_USERNAME}
+    password: {ADMIN_PASSWORD}
