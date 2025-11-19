@@ -195,7 +195,7 @@ public class ShowController {
               direction = Sort.Direction.DESC)
           Pageable pageable) {
     log.info("REST request to get GA metrics for show with ID: {}", id);
-    return ResponseEntity.ok(showService.getShowGoogleAnalyticsMetrics(id, pageable));
+    return ResponseEntity.ok(showService.getGoogleAnalyticsMetricsByShowId(id, pageable));
   }
 
   @GetMapping("/{id}/meta-metrics")
@@ -234,6 +234,6 @@ public class ShowController {
               direction = Sort.Direction.DESC)
           Pageable pageable) {
     log.info("REST request to get Meta metrics for show with ID: {}", id);
-    return ResponseEntity.ok(showService.getShowMetaMetrics(id, pageable));
+    return ResponseEntity.ok(showService.getMetaMetricsByShowId(id, pageable));
   }
 }

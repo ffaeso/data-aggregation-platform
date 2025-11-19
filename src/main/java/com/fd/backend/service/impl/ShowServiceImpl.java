@@ -96,7 +96,7 @@ public class ShowServiceImpl implements IShowService {
   }
 
   @Override
-  public Page<MetaMetric> getShowMetaMetrics(Long id, Pageable pageable) {
+  public Page<MetaMetric> getMetaMetricsByShowId(Long id, Pageable pageable) {
     return showRepository
         .findById(id)
         .map(
@@ -108,7 +108,7 @@ public class ShowServiceImpl implements IShowService {
   }
 
   @Override
-  public Page<GoogleAnalyticsMetric> getShowGoogleAnalyticsMetrics(Long id, Pageable pageable) {
+  public Page<GoogleAnalyticsMetric> getGoogleAnalyticsMetricsByShowId(Long id, Pageable pageable) {
     return showRepository
         .findById(id)
         .map(

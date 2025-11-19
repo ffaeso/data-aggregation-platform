@@ -3,6 +3,7 @@ package com.fd.backend.repository;
 import com.fd.backend.entity.MetaMetric;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,24 @@ public interface MetaMetricRepository extends JpaRepository<MetaMetric, Long> {
   boolean existsByCampaignName(@Param("campaignName") String campaignName);
 
   Page<MetaMetric> findByCampaignNameIsIn(Set<String> campaignNames, Pageable pageable);
+
+  @Query(
+      value =
+          """
+          SELECT campaign_name
+          FROM (
+              SELECT DISTINCT campaign_name
+              FROM meta_metrics
+              WHERE campaign_name ILIKE CONCAT('%', :input, '%')
+          ) AS distinct_campaigns
+          ORDER BY
+              CASE WHEN campaign_name ILIKE CONCAT(:input, '%') THEN 0 ELSE 1 END,
+              LENGTH(campaign_name),
+              campaign_name
+          LIMIT 50
+          """,
+      nativeQuery = true)
+  List<String> getCampaignNameSuggestions(@Param("input") String input);
 
   /**
    * Upserts (INSERT or UPDATE) a Meta metric using PostgreSQL's ON CONFLICT clause.

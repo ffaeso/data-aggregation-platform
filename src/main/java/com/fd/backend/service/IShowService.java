@@ -41,6 +41,7 @@ public interface IShowService {
    */
   void deleteShow(Long id);
 
-  Page<MetaMetric> getShowMetaMetrics(Long id, Pageable pageable);
-  Page<GoogleAnalyticsMetric> getShowGoogleAnalyticsMetrics(Long id, Pageable pageable);
+  Page<MetaMetric> getMetaMetricsByShowId(Long id, Pageable pageable);
+
+  Page<GoogleAnalyticsMetric> getGoogleAnalyticsMetricsByShowId(Long id, Pageable pageable);
 }

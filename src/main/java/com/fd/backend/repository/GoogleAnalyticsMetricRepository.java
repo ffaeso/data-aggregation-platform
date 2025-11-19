@@ -2,6 +2,7 @@ package com.fd.backend.repository;
 
 import com.fd.backend.entity.GoogleAnalyticsMetric;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,24 @@ public interface GoogleAnalyticsMetricRepository
   boolean existsByPagePath(@Param("pagePath") String pagePath);
 
   Page<GoogleAnalyticsMetric> findByPagePathIsIn(Set<String> pagePaths, Pageable pageable);
+
+  @Query(
+      value =
+          """
+            SELECT page_path
+            FROM (
+                SELECT DISTINCT page_path
+                FROM ga_metrics
+                WHERE page_path ILIKE CONCAT('%', :input, '%')
+            ) AS distinct_paths
+            ORDER BY
+                CASE WHEN page_path ILIKE CONCAT(:input, '%') THEN 0 ELSE 1 END,
+                LENGTH(page_path),
+                page_path
+            LIMIT 50
+          """,
+      nativeQuery = true)
+  List<String> getPagePathSuggestions(@Param("input") String input);
 
   /**
    * Upserts (INSERT or UPDATE) a Google Analytics metric using PostgreSQL's ON CONFLICT clause.
