@@ -3,6 +3,9 @@ package com.fd.backend.repository;
 import com.fd.backend.entity.GoogleAnalyticsMetric;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +18,12 @@ public interface GoogleAnalyticsMetricRepository
     extends JpaRepository<GoogleAnalyticsMetric, Long> {
   @Query("SELECT MAX(g.metricDate) FROM GoogleAnalyticsMetric g")
   Optional<LocalDate> findLatestMetricDate();
+
+  @Query(
+      "SELECT CASE WHEN COUNT(g) > 0 THEN true ELSE false END FROM GoogleAnalyticsMetric g WHERE g.pagePath = :pagePath")
+  boolean existsByPagePath(@Param("pagePath") String pagePath);
+
+  Page<GoogleAnalyticsMetric> findByPagePathIsIn(Set<String> pagePaths, Pageable pageable);
 
   /**
    * Upserts (INSERT or UPDATE) a Google Analytics metric using PostgreSQL's ON CONFLICT clause.

@@ -4,6 +4,9 @@ import com.fd.backend.entity.MetaMetric;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 public interface MetaMetricRepository extends JpaRepository<MetaMetric, Long> {
   @Query("SELECT MAX(m.metricDate) FROM MetaMetric m")
   Optional<LocalDate> findLatestMetricDate();
+
+  @Query(
+      "SELECT CASE WHEN COUNT(m) > 0 THEN true ELSE false END FROM MetaMetric m WHERE m.campaignName = :campaignName")
+  boolean existsByCampaignName(@Param("campaignName") String campaignName);
+
+  Page<MetaMetric> findByCampaignNameIsIn(Set<String> campaignNames, Pageable pageable);
 
   /**
    * Upserts (INSERT or UPDATE) a Meta metric using PostgreSQL's ON CONFLICT clause.

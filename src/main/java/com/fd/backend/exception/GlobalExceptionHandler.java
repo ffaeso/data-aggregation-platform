@@ -21,6 +21,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @ControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
   @ExceptionHandler({Exception.class})
   public ResponseEntity<ErrorResponseDto> handleGlobalException(
       Exception exception, WebRequest request) {
@@ -34,6 +35,36 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             LocalDateTime.now());
 
     return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+
+  @ExceptionHandler(ResourceNotFoundException.class)
+  public ResponseEntity<ErrorResponseDto> handleResourceNotFoundException(
+      ResourceNotFoundException exception, WebRequest request) {
+    log.warn("Resource not found: {}", exception.getMessage());
+
+    ErrorResponseDto errorResponseDto =
+        new ErrorResponseDto(
+            request.getDescription(false),
+            HttpStatus.NOT_FOUND.toString(),
+            exception.getMessage(),
+            LocalDateTime.now());
+
+    return new ResponseEntity<>(errorResponseDto, HttpStatus.NOT_FOUND);
+  }
+
+  @ExceptionHandler(ResourceAlreadyExistsException.class)
+  public ResponseEntity<ErrorResponseDto> handleResourceAlreadyExistsException(
+      ResourceAlreadyExistsException exception, WebRequest request) {
+    log.warn("Resource already exists: {}", exception.getMessage());
+
+    ErrorResponseDto errorResponseDto =
+        new ErrorResponseDto(
+            request.getDescription(false),
+            HttpStatus.CONFLICT.toString(),
+            exception.getMessage(),
+            LocalDateTime.now());
+
+    return new ResponseEntity<>(errorResponseDto, HttpStatus.CONFLICT);
   }
 
   /**

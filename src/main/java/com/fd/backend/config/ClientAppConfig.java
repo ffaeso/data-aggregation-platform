@@ -9,7 +9,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
 
 /**
- * Configuration to serve Angular SPA and handle client-side routing. All non-API requests are
+ * Configuration to serve frontend SPA and handle client-side routing. All non-API requests are
  * forwarded to index.html so Angular router can handle them.
  */
 @Configuration

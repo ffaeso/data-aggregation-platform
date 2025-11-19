@@ -41,9 +41,21 @@ public class OpenApiConfig {
             new Operation()
                 .tags(List.of("Authentication"))
                 .summary("User login")
-                .description("Authenticate with username and password. " +
-                    "Returns a session cookie (FundamentallyDanceDataPlatformID) that must be included in subsequent requests to access protected endpoints. " +
-                    "Check browser DevTools (Application/Storage > Cookies) to view the cookie.")
+                .description(
+                    "Authenticate with username and password to access protected endpoints.\n\n"
+                        + "**Authentication Flow:**\n"
+                        + "1. Send POST request with username and password (form-urlencoded)\n"
+                        + "2. On success, receive a session cookie: `FundamentallyDanceDataPlatformID`\n"
+                        + "3. Browser automatically includes this cookie in subsequent requests\n"
+                        + "4. Cookie remains valid until logout or session expiration\n\n"
+                        + "**Cookie Details:**\n"
+                        + "- Name: `FundamentallyDanceDataPlatformID`\n"
+                        + "- HttpOnly: true (not accessible via JavaScript)\n"
+                        + "- Secure: true (only sent over HTTPS in production)\n"
+                        + "- SameSite: Lax (prevents CSRF attacks)\n\n"
+                        + "**Testing:**\n"
+                        + "- Check browser DevTools → Application/Storage → Cookies to view the cookie\n"
+                        + "- Use 'Try it out' in Swagger UI - cookie is managed automatically")
                 .requestBody(
                     new RequestBody()
                         .required(true)
@@ -65,13 +77,19 @@ public class OpenApiConfig {
             new Operation()
                 .tags(List.of("Authentication"))
                 .summary("User logout")
-                .description("Invalidates the current user session. User must login again to access protected resources.")
+                .description(
+                    "Invalidates the current user session on the server.\n\n"
+                        + "**What happens:**\n"
+                        + "1. Current session is destroyed on the server\n"
+                        + "2. `FundamentallyDanceDataPlatformID` cookie becomes invalid/stale (but remains in browser)\n"
+                        + "3. User must login again to get a new valid session\n\n"
+                        + "**Note:** After logout, the cookie still exists in your browser but any requests using it will return 401 Unauthorized.")
                 .responses(
                     new ApiResponses()
                         .addApiResponse(
                             "200",
                             new ApiResponse()
                                 .description(
-                                    "Logout successful. Session has been invalidated and cookie cleared."))));
+                                    "Logout successful. Session has been invalidated."))));
   }
 }

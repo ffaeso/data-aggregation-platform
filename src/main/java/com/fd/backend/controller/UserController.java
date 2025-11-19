@@ -30,9 +30,20 @@ public class UserController {
   @Operation(
       summary = "Get current authenticated user",
       description =
-          "Returns details of the currently authenticated user. "
-              + "Must be authenticated via /api/auth/login first. "
-              + "Session cookie is automatically sent by the browser.",
+          "Returns details of the currently authenticated user.\n\n"
+              + "**Requirements:**\n"
+              + "- Must be authenticated via `/api/auth/login` first\n"
+              + "- Valid `FundamentallyDanceDataPlatformID` session cookie required\n"
+              + "- Browser automatically includes the cookie in requests\n\n"
+              + "**Response includes:**\n"
+              + "- Username (email address)\n"
+              + "- Account status (enabled, locked, expired)\n"
+              + "- User roles and authorities\n"
+              + "- Account creation and last update timestamps\n\n"
+              + "**Use cases:**\n"
+              + "- Verify current session is valid\n"
+              + "- Display logged-in user info in UI\n"
+              + "- Check user permissions/roles",
       responses = {
         @ApiResponse(
             responseCode = "200",
