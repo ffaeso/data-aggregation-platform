@@ -1,6 +1,10 @@
+import LoginCard from "../components/LoginCard.tsx";
+
 function LoginPage() {
   return (
-    <div>Login</div>
+    <section className="flex justify-center items-center min-h-dvh">
+      <LoginCard/>
+    </section>
   );
 }
 
