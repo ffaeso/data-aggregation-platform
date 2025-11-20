@@ -5,9 +5,17 @@ import { useMemo, useEffect, useCallback } from 'react';
 
 import axios, { endpoints } from 'src/lib/axios';
 
+import { JWT_STORAGE_KEY } from './constant';
 import { AuthContext } from '../auth-context';
+import { setSession, isValidToken } from './utils';
 
 // ----------------------------------------------------------------------
+
+/**
+ * NOTE:
+ * We only build demo at basic level.
+ * Customer will need to do some extra handling yourself if you want to extend the logic and other features...
+ */
 
 type Props = {
   children: React.ReactNode;
@@ -18,15 +26,20 @@ export function AuthProvider({ children }: Props) {
 
   const checkUserSession = useCallback(async () => {
     try {
-      // Check if user has valid session by calling /api/users/me
-      // Session cookie is sent automatically via withCredentials
-      const res = await axios.get(endpoints.auth.me);
+      const accessToken = sessionStorage.getItem(JWT_STORAGE_KEY);
 
-      const user = res.data;
+      if (accessToken && isValidToken(accessToken)) {
+        setSession(accessToken);
 
-      setState({ user, loading: false });
+        const res = await axios.get(endpoints.auth.me);
+
+        const { user } = res.data;
+
+        setState({ user: { ...user, accessToken }, loading: false });
+      } else {
+        setState({ user: null, loading: false });
+      }
     } catch (error) {
-      // No valid session (401) or other error
       console.error(error);
       setState({ user: null, loading: false });
     }

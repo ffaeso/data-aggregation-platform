@@ -31,8 +31,8 @@ export const SignInSchema = z.object({
   email: schemaUtils.email(),
   password: z
     .string()
-    .min(1, { message: 'Password is required!' })
-    .min(6, { message: 'Password must be at least 6 characters!' }),
+    .min(1, { error: 'Password is required!' })
+    .min(6, { error: 'Password must be at least 6 characters!' }),
 });
 
 // ----------------------------------------------------------------------
@@ -47,8 +47,8 @@ export function JwtSignInView() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const defaultValues: SignInSchemaType = {
-    email: '',
-    password: '',
+    email: 'demo@minimals.cc',
+    password: '@2Minimal',
   };
 
   const methods = useForm({
@@ -131,7 +131,7 @@ export function JwtSignInView() {
         title="Sign in to your account"
         description={
           <>
-            {`Don't have an account? `}
+            {`Don’t have an account? `}
             <Link component={RouterLink} href={paths.auth.jwt.signUp} variant="subtitle2">
               Get started
             </Link>
@@ -139,6 +139,12 @@ export function JwtSignInView() {
         }
         sx={{ textAlign: { xs: 'center', md: 'left' } }}
       />
+
+      <Alert severity="info" sx={{ mb: 3 }}>
+        Use <strong>{defaultValues.email}</strong>
+        {' with password '}
+        <strong>{defaultValues.password}</strong>
+      </Alert>
 
       {!!errorMessage && (
         <Alert severity="error" sx={{ mb: 3 }}>

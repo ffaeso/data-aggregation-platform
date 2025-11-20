@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react-swc';
 
 // ----------------------------------------------------------------------
 
-const PORT = 8081;
+const PORT = 8080;
 
 export default defineConfig({
   plugins: [
@@ -34,14 +34,16 @@ export default defineConfig({
   server: {
     port: PORT,
     host: true,
-    // Proxy API calls to Spring Boot backend during development
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        secure: false,
       },
     },
   },
   preview: { port: PORT, host: true },
+  build: {
+    outDir: '../src/main/resources/static',
+    emptyOutDir: true,
+  },
 });

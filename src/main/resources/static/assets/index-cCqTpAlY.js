@@ -1,0 +1,1 @@
+import{j as a,C as t,ad as e,T as n}from"./index-Car17Gcm.js";const r={title:`Blank - ${t.appName}`};function i(){return a.jsxs(a.Fragment,{children:[a.jsx("title",{children:r.title}),a.jsx(e,{children:a.jsx(n,{variant:"h4",children:"Blank"})})]})}export{i as default};

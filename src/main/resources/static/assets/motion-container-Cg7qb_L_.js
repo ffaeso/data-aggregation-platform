@@ -1,0 +1,1 @@
+import{j as o,B as s,v as r,l as m}from"./index-Car17Gcm.js";function l({sx:a,animate:t,children:n,action:i=!1,...e}){return o.jsx(s,{component:m.div,variants:r(),initial:i?!1:"initial",animate:i?t?"animate":"exit":"animate",exit:i?void 0:"exit",sx:a,...e,children:n})}export{l as M};

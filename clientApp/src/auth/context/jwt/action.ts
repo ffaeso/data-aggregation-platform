@@ -1,5 +1,8 @@
 import axios, { endpoints } from 'src/lib/axios';
 
+import { setSession } from './utils';
+import { JWT_STORAGE_KEY } from './constant';
+
 // ----------------------------------------------------------------------
 
 export type SignInParams = {
@@ -19,21 +22,51 @@ export type SignUpParams = {
  *************************************** */
 export const signInWithPassword = async ({ email, password }: SignInParams): Promise<void> => {
   try {
-    // Spring Security expects form-urlencoded with 'username' and 'password' fields
-    const formData = new URLSearchParams();
-    formData.append('username', email);
-    formData.append('password', password);
+    const params = { email, password };
 
-    await axios.post(endpoints.auth.signIn, formData, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    });
+    const res = await axios.post(endpoints.auth.signIn, params);
 
-    // Session cookie is set automatically by Spring Boot
-    // No need to handle tokens - browser handles cookies
+    const { accessToken } = res.data;
+
+    if (!accessToken) {
+      throw new Error('Access token not found in response');
+    }
+
+    setSession(accessToken);
   } catch (error) {
     console.error('Error during sign in:', error);
+    throw error;
+  }
+};
+
+/** **************************************
+ * Sign up
+ *************************************** */
+export const signUp = async ({
+  email,
+  password,
+  firstName,
+  lastName,
+}: SignUpParams): Promise<void> => {
+  const params = {
+    email,
+    password,
+    firstName,
+    lastName,
+  };
+
+  try {
+    const res = await axios.post(endpoints.auth.signUp, params);
+
+    const { accessToken } = res.data;
+
+    if (!accessToken) {
+      throw new Error('Access token not found in response');
+    }
+
+    sessionStorage.setItem(JWT_STORAGE_KEY, accessToken);
+  } catch (error) {
+    console.error('Error during sign up:', error);
     throw error;
   }
 };
@@ -43,18 +76,9 @@ export const signInWithPassword = async ({ email, password }: SignInParams): Pro
  *************************************** */
 export const signOut = async (): Promise<void> => {
   try {
-    await axios.post(endpoints.auth.signOut);
-    // Session is invalidated on server, cookie becomes stale
+    await setSession(null);
   } catch (error) {
     console.error('Error during sign out:', error);
     throw error;
   }
-};
-
-/** **************************************
- * Sign up (Not implemented - stub to prevent import errors)
- *************************************** */
-export const signUp = async (params: SignUpParams): Promise<void> => {
-  console.log('Sign up not implemented:', params);
-  throw new Error('Sign up is not implemented');
 };

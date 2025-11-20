@@ -1,0 +1,1 @@
+import{j as l}from"./index-Car17Gcm.js";import{T as e}from"./TableHead-Cq3E5MCU.js";import{T as i}from"./TableCell-FCk3rMJy.js";function p({emptyRows:o,height:a,sx:r,...t}){return o?l.jsx(e,{sx:[()=>({...a&&{height:a*o}}),...Array.isArray(r)?r:[r]],...t,children:l.jsx(i,{colSpan:9})}):null}export{p as T};
