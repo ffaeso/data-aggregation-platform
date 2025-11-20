@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
+import {useState, useEffect} from 'react';
 
-import { paths } from 'src/routes/paths';
-import { useRouter, usePathname } from 'src/routes/hooks';
+import {paths} from 'src/routes/paths';
+import {useRouter, usePathname} from 'src/routes/hooks';
 
-import { CONFIG } from 'src/global-config';
+import {CONFIG} from 'src/global-config';
 
-import { SplashScreen } from 'src/components/loading-screen';
+import {SplashScreen} from 'src/components/loading-screen';
 
-import { useAuthContext } from '../hooks';
+import {useAuthContext} from '../hooks';
 
 // ----------------------------------------------------------------------
 
@@ -16,7 +16,7 @@ type AuthGuardProps = {
 };
 
 const signInPaths = {
-  jwt: paths.auth.jwt.signIn,
+  jwt: paths.auth.session.signIn,
   auth0: paths.auth.auth0.signIn,
   amplify: paths.auth.amplify.signIn,
   firebase: paths.auth.firebase.signIn,

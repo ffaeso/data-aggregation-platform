@@ -1,19 +1,70 @@
-import type { RouteObject } from 'react-router';
+/**
+ * MAIN AUTH ROUTES - PRODUCTION
+ *
+ * This file contains the actual authentication routes used in production.
+ * Currently configured to use session-based auth with Spring Boot backend.
+ *
+ * External auth provider routes (JWT, Amplify, Firebase, Auth0, Supabase) are
+ * commented out below for reference but can be re-enabled if needed.
+ *
+ * For UI reference/examples, see _auth-demo.tsx
+ */
 
-import { Outlet } from 'react-router';
-import { lazy, Suspense } from 'react';
+import type {RouteObject} from 'react-router';
 
-import { AuthSplitLayout } from 'src/layouts/auth-split';
+import {lazy} from 'react';
 
-import { SplashScreen } from 'src/components/loading-screen';
+import {AuthCenteredLayout} from 'src/layouts/auth-centered';
 
-import { GuestGuard } from 'src/auth/guard';
+import {GuestGuard} from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
 /** **************************************
- * Jwt
+ * Main Sign-In (Centered Layout)
  *************************************** */
+const SignInPage = lazy(() => import('src/pages/auth/session/centered/sign-in'));
+
+// ----------------------------------------------------------------------
+
+export const authRoutes: RouteObject[] = [
+  {
+    path: 'auth',
+    children: [
+      {
+        path: 'sign-in',
+        element: (
+          <GuestGuard>
+            <AuthCenteredLayout>
+              <SignInPage/>
+            </AuthCenteredLayout>
+          </GuestGuard>
+        ),
+      },
+    ],
+  },
+];
+
+// ----------------------------------------------------------------------
+// EXTERNAL AUTH PROVIDERS - COMMENTED OUT FOR REFERENCE
+// Uncomment and modify as needed if you want to use these providers
+// ----------------------------------------------------------------------
+
+/*
+import type {RouteObject} from 'react-router';
+
+import {Outlet} from 'react-router';
+import {lazy, Suspense} from 'react';
+
+import {AuthSplitLayout} from 'src/layouts/auth-split';
+
+import {SplashScreen} from 'src/components/loading-screen';
+
+import {GuestGuard} from 'src/auth/guard';
+
+/** **************************************
+ * Jwt
+ *************************************** *\/
 const Jwt = {
   SignInPage: lazy(() => import('src/pages/auth/jwt/sign-in')),
   SignUpPage: lazy(() => import('src/pages/auth/jwt/sign-up')),
@@ -51,7 +102,7 @@ const authJwt = {
 
 /** **************************************
  * Amplify
- *************************************** */
+ *************************************** *\/
 const Amplify = {
   SignInPage: lazy(() => import('src/pages/auth/amplify/sign-in')),
   SignUpPage: lazy(() => import('src/pages/auth/amplify/sign-up')),
@@ -116,7 +167,7 @@ const authAmplify = {
 
 /** **************************************
  * Firebase
- *************************************** */
+ *************************************** *\/
 const Firebase = {
   SignInPage: lazy(() => import('src/pages/auth/firebase/sign-in')),
   SignUpPage: lazy(() => import('src/pages/auth/firebase/sign-up')),
@@ -172,7 +223,7 @@ const authFirebase = {
 
 /** **************************************
  * Auth0
- *************************************** */
+ *************************************** *\/
 const Auth0 = {
   SignInPage: lazy(() => import('src/pages/auth/auth0/sign-in')),
   CallbackPage: lazy(() => import('src/pages/auth/auth0/callback')),
@@ -208,7 +259,7 @@ const authAuth0 = {
 
 /** **************************************
  * Supabase
- *************************************** */
+ *************************************** *\/
 const Supabase = {
   SignInPage: lazy(() => import('src/pages/auth/supabase/sign-in')),
   SignUpPage: lazy(() => import('src/pages/auth/supabase/sign-up')),
@@ -271,9 +322,8 @@ const authSupabase = {
   ],
 };
 
-// ----------------------------------------------------------------------
-
-export const authRoutes: RouteObject[] = [
+// To use external providers, export this instead:
+export const authRoutesWithProviders: RouteObject[] = [
   {
     path: 'auth',
     element: (
@@ -284,3 +334,4 @@ export const authRoutes: RouteObject[] = [
     children: [authJwt, authAmplify, authFirebase, authAuth0, authSupabase],
   },
 ];
+*/

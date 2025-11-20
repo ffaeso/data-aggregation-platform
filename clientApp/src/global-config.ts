@@ -1,4 +1,4 @@
-import { paths } from 'src/routes/paths';
+import {paths} from 'src/routes/paths';
 
 import packageJson from '../package.json';
 
@@ -37,7 +37,7 @@ export const CONFIG: ConfigValue = {
   assetsDir: import.meta.env.VITE_ASSETS_DIR ?? '',
   /**
    * Auth
-   * @method jwt | amplify | firebase | supabase | auth0
+   * @method session | amplify | firebase | supabase | auth0
    */
   auth: {
     method: 'jwt',

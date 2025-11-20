@@ -1,24 +1,30 @@
 import * as z from 'zod';
-import { useForm } from 'react-hook-form';
-import { useBoolean } from 'minimal-shared/hooks';
-import { zodResolver } from '@hookform/resolvers/zod';
+import {useState} from 'react';
+import {useForm} from 'react-hook-form';
+import {useBoolean} from 'minimal-shared/hooks';
+import {zodResolver} from '@hookform/resolvers/zod';
 
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 
-import { paths } from 'src/routes/paths';
-import { RouterLink } from 'src/routes/components';
+import {paths} from 'src/routes/paths';
+import {useRouter} from 'src/routes/hooks';
+import {RouterLink} from 'src/routes/components';
 
-import { Iconify } from 'src/components/iconify';
-import { AnimateLogoRotate } from 'src/components/animate';
-import { Form, Field, schemaUtils } from 'src/components/hook-form';
+import {Iconify} from 'src/components/iconify';
+import {AnimateLogoRotate} from 'src/components/animate';
+import {Form, Field, schemaUtils} from 'src/components/hook-form';
 
-import { FormHead } from '../../../components/form-head';
-import { FormSocials } from '../../../components/form-socials';
-import { FormDivider } from '../../../components/form-divider';
+import {useAuthContext} from '../../../hooks';
+import {getErrorMessage} from '../../../utils';
+import {FormHead} from '../../../components/form-head';
+import {signInWithPassword} from '../../../context/session';
+import {FormSocials} from '../../../components/form-socials';
+import {FormDivider} from '../../../components/form-divider';
 
 // ----------------------------------------------------------------------
 
@@ -35,7 +41,11 @@ export const SignInSchema = z.object({
 // ----------------------------------------------------------------------
 
 export function CenteredSignInView() {
+  const router = useRouter();
   const showPassword = useBoolean();
+  const {checkUserSession} = useAuthContext();
+
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const defaultValues: SignInSchemaType = {
     email: '',
@@ -54,10 +64,17 @@ export function CenteredSignInView() {
 
   const onSubmit = handleSubmit(async (data) => {
     try {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      console.info('DATA', data);
+      await signInWithPassword({email: data.email, password: data.password});
+      await checkUserSession?.();
+
+      router.refresh();
     } catch (error) {
       console.error(error);
+      let feedbackMessage = getErrorMessage(error);
+      if (feedbackMessage.includes("401")) {
+        feedbackMessage = "Authentication failed. Please try again."
+      }
+      setErrorMessage(feedbackMessage);
     }
   });
 
@@ -68,7 +85,7 @@ export function CenteredSignInView() {
       <Box sx={{ gap: 1.5, display: 'flex', flexDirection: 'column' }}>
         <Link
           component={RouterLink}
-          href={paths.authDemo.centered.resetPassword}
+          href="#"
           variant="body2"
           color="inherit"
           sx={{ alignSelf: 'flex-end' }}
@@ -120,13 +137,19 @@ export function CenteredSignInView() {
         title="Sign in to your account"
         description={
           <>
-            {`Don’t have an account? `}
+            {`Don't have an account? `}
             <Link component={RouterLink} href={paths.authDemo.centered.signUp} variant="subtitle2">
               Get started
             </Link>
           </>
         }
       />
+
+      {!!errorMessage && (
+        <Alert severity="error" sx={{mb: 3}}>
+          {errorMessage}
+        </Alert>
+      )}
 
       <Form methods={methods} onSubmit={onSubmit}>
         {renderForm()}

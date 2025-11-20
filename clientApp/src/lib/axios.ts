@@ -1,16 +1,14 @@
-import type { AxiosRequestConfig } from 'axios';
+import type {AxiosRequestConfig} from 'axios';
 
 import axios from 'axios';
-
-import { CONFIG } from 'src/global-config';
 
 // ----------------------------------------------------------------------
 
 const axiosInstance = axios.create({
-  baseURL: CONFIG.serverUrl,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // Enable sending/receiving cookies for session-based auth
 });
 
 /**
@@ -57,14 +55,15 @@ export const fetcher = async <T = unknown>(
 // ----------------------------------------------------------------------
 
 export const endpoints = {
+  auth: {
+    me: '/api/users/me',
+    signIn: '/api/auth/login',
+    signOut: '/api/auth/logout',
+  },
+  // Template demo endpoints - kept for reference but not used in production
   chat: '/api/chat',
   kanban: '/api/kanban',
   calendar: '/api/calendar',
-  auth: {
-    me: '/api/auth/me',
-    signIn: '/api/auth/sign-in',
-    signUp: '/api/auth/sign-up',
-  },
   mail: {
     list: '/api/mail/list',
     details: '/api/mail/details',

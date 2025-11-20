@@ -1,6 +1,6 @@
-import { CONFIG } from 'src/global-config';
+import {CONFIG} from 'src/global-config';
 
-import { SplitResetPasswordView } from 'src/auth/view/auth-demo/split';
+import {SplitResetPasswordView} from 'src/auth/view/session/split';
 
 // ----------------------------------------------------------------------
 

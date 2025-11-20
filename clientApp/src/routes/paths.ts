@@ -1,6 +1,6 @@
-import { kebabCase } from 'es-toolkit';
+import {kebabCase} from 'es-toolkit';
 
-import { _id, _postTitles } from 'src/_mock/assets';
+import {_id, _postTitles} from 'src/_mock/assets';
 
 // ----------------------------------------------------------------------
 
@@ -9,7 +9,6 @@ const MOCK_TITLE = _postTitles[2];
 
 const ROOTS = {
   AUTH: '/auth',
-  AUTH_DEMO: '/auth-demo',
   DASHBOARD: '/dashboard',
 };
 
@@ -53,9 +52,8 @@ export const paths = {
       updatePassword: `${ROOTS.AUTH}/amplify/update-password`,
       resetPassword: `${ROOTS.AUTH}/amplify/reset-password`,
     },
-    jwt: {
-      signIn: `${ROOTS.AUTH}/jwt/sign-in`,
-      signUp: `${ROOTS.AUTH}/jwt/sign-up`,
+    session: {
+      signIn: `${ROOTS.AUTH}/sign-in`,
     },
     firebase: {
       signIn: `${ROOTS.AUTH}/firebase/sign-in`,
@@ -72,20 +70,21 @@ export const paths = {
       resetPassword: `${ROOTS.AUTH}/supabase/reset-password`,
     },
   },
+  // AUTH DEMO - Template reference pages
   authDemo: {
     split: {
-      signIn: `${ROOTS.AUTH_DEMO}/split/sign-in`,
-      signUp: `${ROOTS.AUTH_DEMO}/split/sign-up`,
-      resetPassword: `${ROOTS.AUTH_DEMO}/split/reset-password`,
-      updatePassword: `${ROOTS.AUTH_DEMO}/split/update-password`,
-      verify: `${ROOTS.AUTH_DEMO}/split/verify`,
+      signIn: '/auth-demo/split/sign-in',
+      signUp: '/auth-demo/split/sign-up',
+      verify: '/auth-demo/split/verify',
+      resetPassword: '/auth-demo/split/reset-password',
+      updatePassword: '/auth-demo/split/update-password',
     },
     centered: {
-      signIn: `${ROOTS.AUTH_DEMO}/centered/sign-in`,
-      signUp: `${ROOTS.AUTH_DEMO}/centered/sign-up`,
-      resetPassword: `${ROOTS.AUTH_DEMO}/centered/reset-password`,
-      updatePassword: `${ROOTS.AUTH_DEMO}/centered/update-password`,
-      verify: `${ROOTS.AUTH_DEMO}/centered/verify`,
+      signIn: '/auth-demo/centered/sign-in',
+      signUp: '/auth-demo/centered/sign-up',
+      verify: '/auth-demo/centered/verify',
+      resetPassword: '/auth-demo/centered/reset-password',
+      updatePassword: '/auth-demo/centered/update-password',
     },
   },
   // DASHBOARD

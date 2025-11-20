@@ -5,16 +5,15 @@ import { useMemo, useEffect, useCallback } from 'react';
 
 import axios, { endpoints } from 'src/lib/axios';
 
-import { JWT_STORAGE_KEY } from './constant';
 import { AuthContext } from '../auth-context';
-import { setSession, isValidToken } from './utils';
 
 // ----------------------------------------------------------------------
 
 /**
- * NOTE:
- * We only build demo at basic level.
- * Customer will need to do some extra handling yourself if you want to extend the logic and other features...
+ * SESSION-BASED AUTH PROVIDER
+ *
+ * Uses session cookies from Spring Boot backend instead of JWT tokens.
+ * The browser automatically sends the session cookie with each request.
  */
 
 type Props = {
@@ -26,19 +25,14 @@ export function AuthProvider({ children }: Props) {
 
   const checkUserSession = useCallback(async () => {
     try {
-      const accessToken = sessionStorage.getItem(JWT_STORAGE_KEY);
+      // Check if we have a valid session by calling /api/users/me
+      // The session cookie is automatically sent with the request
+      const res = await axios.get(endpoints.auth.me);
 
-      if (accessToken && isValidToken(accessToken)) {
-        setSession(accessToken);
+      // Backend returns UserDto directly (not wrapped in { user: {...} })
+      const user = res.data;
 
-        const res = await axios.get(endpoints.auth.me);
-
-        const { user } = res.data;
-
-        setState({ user: { ...user, accessToken }, loading: false });
-      } else {
-        setState({ user: null, loading: false });
-      }
+      setState({ user, loading: false });
     } catch (error) {
       console.error(error);
       setState({ user: null, loading: false });

@@ -1,6 +1,6 @@
-import { CONFIG } from 'src/global-config';
+import {CONFIG} from 'src/global-config';
 
-import { SplitSignInView } from 'src/auth/view/auth-demo/split';
+import {SplitSignInView} from 'src/auth/view/session/split';
 
 // ----------------------------------------------------------------------
 

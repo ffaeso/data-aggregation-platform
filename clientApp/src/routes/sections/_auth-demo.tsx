@@ -1,12 +1,21 @@
-import type { RouteObject } from 'react-router';
+/**
+ * AUTH DEMO ROUTES - REFERENCE ONLY
+ *
+ * This file contains demo authentication pages with different layouts (split & centered).
+ * These are kept for reference and UI examples but are NOT used in production.
+ *
+ * For the actual authentication implementation, see auth.tsx
+ */
 
-import { Outlet } from 'react-router';
-import { lazy, Suspense } from 'react';
+import type {RouteObject} from 'react-router';
 
-import { AuthSplitLayout } from 'src/layouts/auth-split';
-import { AuthCenteredLayout } from 'src/layouts/auth-centered';
+import {Outlet} from 'react-router';
+import {lazy, Suspense} from 'react';
 
-import { SplashScreen } from 'src/components/loading-screen';
+import {AuthSplitLayout} from 'src/layouts/auth-split';
+import {AuthCenteredLayout} from 'src/layouts/auth-centered';
+
+import {SplashScreen} from 'src/components/loading-screen';
 
 // ----------------------------------------------------------------------
 
@@ -14,11 +23,11 @@ import { SplashScreen } from 'src/components/loading-screen';
  * Split layout
  *************************************** */
 const SplitLayout = {
-  SignInPage: lazy(() => import('src/pages/auth-demo/split/sign-in')),
-  SignUpPage: lazy(() => import('src/pages/auth-demo/split/sign-up')),
-  VerifyPage: lazy(() => import('src/pages/auth-demo/split/verify')),
-  ResetPasswordPage: lazy(() => import('src/pages/auth-demo/split/reset-password')),
-  UpdatePasswordPage: lazy(() => import('src/pages/auth-demo/split/update-password')),
+  SignInPage: lazy(() => import('src/pages/auth/session/split/sign-in')),
+  SignUpPage: lazy(() => import('src/pages/auth/session/split/sign-up')),
+  VerifyPage: lazy(() => import('src/pages/auth/session/split/verify')),
+  ResetPasswordPage: lazy(() => import('src/pages/auth/session/split/reset-password')),
+  UpdatePasswordPage: lazy(() => import('src/pages/auth/session/split/update-password')),
 };
 
 const authSplit = {
@@ -75,11 +84,11 @@ const authSplit = {
  * Centered layout
  *************************************** */
 const CenteredLayout = {
-  SignInPage: lazy(() => import('src/pages/auth-demo/centered/sign-in')),
-  SignUpPage: lazy(() => import('src/pages/auth-demo/centered/sign-up')),
-  VerifyPage: lazy(() => import('src/pages/auth-demo/centered/verify')),
-  ResetPasswordPage: lazy(() => import('src/pages/auth-demo/centered/reset-password')),
-  UpdatePasswordPage: lazy(() => import('src/pages/auth-demo/centered/update-password')),
+  SignInPage: lazy(() => import('src/pages/auth/session/centered/sign-in')),
+  SignUpPage: lazy(() => import('src/pages/auth/session/centered/sign-up')),
+  VerifyPage: lazy(() => import('src/pages/auth/session/centered/verify')),
+  ResetPasswordPage: lazy(() => import('src/pages/auth/session/centered/reset-password')),
+  UpdatePasswordPage: lazy(() => import('src/pages/auth/session/centered/update-password')),
 };
 
 const authCentered = {

@@ -1,8 +1,8 @@
-import { paths } from 'src/routes/paths';
+import {paths} from 'src/routes/paths';
 
 import axios from 'src/lib/axios';
 
-import { JWT_STORAGE_KEY } from './constant';
+import {JWT_STORAGE_KEY} from './constant';
 
 // ----------------------------------------------------------------------
 
@@ -59,7 +59,7 @@ export function tokenExpired(exp: number) {
     try {
       alert('Token expired!');
       sessionStorage.removeItem(JWT_STORAGE_KEY);
-      window.location.href = paths.auth.jwt.signIn;
+      window.location.href = paths.auth.session.signIn;
     } catch (error) {
       console.error('Error during token expiration:', error);
       throw error;

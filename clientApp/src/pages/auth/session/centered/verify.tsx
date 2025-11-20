@@ -1,6 +1,6 @@
-import { CONFIG } from 'src/global-config';
+import {CONFIG} from 'src/global-config';
 
-import { CenteredVerifyView } from 'src/auth/view/auth-demo/centered';
+import {CenteredVerifyView} from 'src/auth/view/session/centered';
 
 // ----------------------------------------------------------------------
 

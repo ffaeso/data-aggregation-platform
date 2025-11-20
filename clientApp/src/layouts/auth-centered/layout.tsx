@@ -1,23 +1,23 @@
-import type { Theme, CSSObject, Breakpoint } from '@mui/material/styles';
-import type { AuthCenteredContentProps } from './content';
-import type { MainSectionProps, HeaderSectionProps, LayoutSectionProps } from '../core';
+import type {Theme, CSSObject, Breakpoint} from '@mui/material/styles';
+import type {AuthCenteredContentProps} from './content';
+import type {MainSectionProps, HeaderSectionProps, LayoutSectionProps} from '../core';
 
-import { merge } from 'es-toolkit';
+import {merge} from 'es-toolkit';
 
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 
-import { paths } from 'src/routes/paths';
-import { RouterLink } from 'src/routes/components';
+import {paths} from 'src/routes/paths';
+import {RouterLink} from 'src/routes/components';
 
-import { CONFIG } from 'src/global-config';
+import {CONFIG} from 'src/global-config';
 
-import { Logo } from 'src/components/logo';
+import {Logo} from 'src/components/logo';
 
-import { AuthCenteredContent } from './content';
-import { SettingsButton } from '../components/settings-button';
-import { MainSection, LayoutSection, HeaderSection } from '../core';
+import {AuthCenteredContent} from './content';
+import {SettingsButton} from '../components/settings-button';
+import {MainSection, HeaderSection, LayoutSection} from '../core';
 
 // ----------------------------------------------------------------------
 
@@ -33,12 +33,12 @@ export type AuthCenteredLayoutProps = LayoutBaseProps & {
 };
 
 export function AuthCenteredLayout({
-  sx,
-  cssVars,
-  children,
-  slotProps,
-  layoutQuery = 'md',
-}: AuthCenteredLayoutProps) {
+                                     sx,
+                                     cssVars,
+                                     children,
+                                     slotProps,
+                                     layoutQuery = 'md',
+                                   }: AuthCenteredLayoutProps) {
   const renderHeader = () => {
     const headerSlotProps: HeaderSectionProps['slotProps'] = { container: { maxWidth: false } };
 
