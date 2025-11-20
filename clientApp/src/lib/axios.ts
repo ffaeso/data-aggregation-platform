@@ -7,29 +7,25 @@ import { CONFIG } from 'src/global-config';
 // ----------------------------------------------------------------------
 
 const axiosInstance = axios.create({
-  baseURL: CONFIG.serverUrl,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // Enable sending/receiving cookies for session-based auth
 });
-
-/**
- * Optional: Add token (if using auth)
- *
- axiosInstance.interceptors.request.use((config) => {
-  const token = localStorage.getItem('accessToken');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-*
-*/
 
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    const message = error?.response?.data?.message || error?.message || 'Something went wrong!';
+    let message = 'Something went wrong!';
+
+    if (error?.response?.status === 401) {
+      message = 'Authentication failed';
+    } else if (error?.response?.data?.message) {
+      message = error.response.data.message;
+    } else if (error?.message) {
+      message = error.message;
+    }
+
     console.error('Axios error:', message);
     return Promise.reject(new Error(message));
   }
@@ -61,9 +57,9 @@ export const endpoints = {
   kanban: '/api/kanban',
   calendar: '/api/calendar',
   auth: {
-    me: '/api/auth/me',
-    signIn: '/api/auth/sign-in',
-    signUp: '/api/auth/sign-up',
+    me: '/api/users/me',
+    signIn: '/api/auth/login',
+    signOut: '/api/auth/logout',
   },
   mail: {
     list: '/api/mail/list',

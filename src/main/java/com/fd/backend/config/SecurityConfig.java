@@ -50,22 +50,12 @@ public class SecurityConfig {
             auth ->
                 auth.requestMatchers("/api/auth/**")
                     .permitAll()
-                    .requestMatchers(
-                        "/",
-                        "/index.html",
-                        "/*.js",
-                        "/*.css",
-                        "/*.ico",
-                        "/*.png",
-                        "/*.jpg",
-                        "/*.svg",
-                        "/assets/**",
-                        "/swagger-ui/**",
-                        "/v3/api-docs/**",
-                        "/swagger-resources/**")
+                    .requestMatchers("/api/**")
+                    .authenticated() // All API endpoints require authentication (except /api/auth/**)
+                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**")
                     .permitAll()
                     .anyRequest()
-                    .authenticated())
+                    .permitAll()) // Allow all non-API routes to reach SpaController
         .formLogin(
             form ->
                 form.loginProcessingUrl("/api/auth/login")
