@@ -145,13 +145,13 @@
                 </configuration>
             </plugin>
 
-            <!-- Frontend Maven Plugin - Builds React -->
+            <!-- Frontend Maven Plugin - Builds React/Vite -->
             <plugin>
                 <groupId>com.github.eirslett</groupId>
                 <artifactId>frontend-maven-plugin</artifactId>
                 <version>1.15.4</version>
                 <configuration>
-                    <workingDirectory>frontend</workingDirectory>
+                    <workingDirectory>clientApp</workingDirectory>
                     <installDirectory>target</installDirectory>
                 </configuration>
                 <executions>
@@ -188,7 +188,7 @@
                 </executions>
             </plugin>
 
-            <!-- Copy React build output to Spring Boot static folder -->
+            <!-- Copy Vite build output to Spring Boot static folder -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
@@ -204,7 +204,7 @@
                             <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
                             <resources>
                                 <resource>
-                                    <directory>frontend/dist</directory>
+                                    <directory>clientApp/dist</directory>
                                     <filtering>false</filtering>
                                 </resource>
                             </resources>
