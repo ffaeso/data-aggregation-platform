@@ -1,6 +1,5 @@
 package com.fd.backend.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fd.backend.dto.ErrorResponseDto;
 import com.fd.backend.dto.ResponseDto;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +21,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
@@ -33,6 +33,7 @@ public class SecurityConfig {
   private static final int PARALLELISM = 1;
   private static final int MEMORY = 65536;
   private static final int ITERATIONS = 3;
+
   private final ObjectMapper objectMapper;
 
   @Value("${security.csrf.enabled:true}")

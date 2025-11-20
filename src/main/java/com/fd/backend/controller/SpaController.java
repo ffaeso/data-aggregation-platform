@@ -1,13 +1,13 @@
 package com.fd.backend.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.boot.web.servlet.error.ErrorController;
+import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * Controller to handle Single Page Application (SPA) routing.
- * Returns index.html for 404 errors on non-API routes so React Router can handle client-side routing.
+ * Controller to handle Single Page Application (SPA) routing. Returns index.html for 404 errors on
+ * non-API routes so React Router can handle client-side routing.
  */
 @Controller
 public class SpaController implements ErrorController {

@@ -1,1 +1,0 @@
-import{n as e,v as r,l as m,j as p,B as u}from"./index-Car17Gcm.js";function l({children:n,viewport:o,disableAnimate:i=!0,...s}){const t=e(a=>a.breakpoints.down("sm"))&&i?{}:{component:m.div,initial:"initial",whileInView:"animate",variants:r(),viewport:{once:!0,amount:.3,...o}};return p.jsx(u,{...t,...s,children:n})}export{l as M};
