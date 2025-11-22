@@ -89,6 +89,11 @@ export const paths = {
   },
   // DASHBOARD
   dashboard: {
+    events: {
+      root: `${ROOTS.DASHBOARD}/events`,
+      list: `${ROOTS.DASHBOARD}/events/list`,
+      new: `${ROOTS.DASHBOARD}/events/new`,
+    },
     root: ROOTS.DASHBOARD,
     mail: `${ROOTS.DASHBOARD}/mail`,
     chat: `${ROOTS.DASHBOARD}/chat`,

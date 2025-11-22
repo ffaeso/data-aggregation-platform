@@ -1,16 +1,16 @@
 package com.fd.backend.service.impl;
 
-import com.fd.backend.dto.ShowRequestDto;
-import com.fd.backend.dto.ShowResponseDto;
+import com.fd.backend.dto.EventRequestDto;
+import com.fd.backend.dto.EventResponseDto;
 import com.fd.backend.entity.GoogleAnalyticsMetric;
 import com.fd.backend.entity.MetaMetric;
 import com.fd.backend.exception.ResourceAlreadyExistsException;
 import com.fd.backend.exception.ResourceNotFoundException;
-import com.fd.backend.mapper.ShowMapper;
+import com.fd.backend.mapper.EventMapper;
+import com.fd.backend.repository.EventRepository;
 import com.fd.backend.repository.GoogleAnalyticsMetricRepository;
 import com.fd.backend.repository.MetaMetricRepository;
-import com.fd.backend.repository.ShowRepository;
-import com.fd.backend.service.IShowService;
+import com.fd.backend.service.IEventService;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -24,102 +24,110 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ShowServiceImpl implements IShowService {
+public class EventServiceImpl implements IEventService {
 
-  private final ShowRepository showRepository;
+  private final EventRepository eventRepository;
   private final GoogleAnalyticsMetricRepository gaMetricRepository;
   private final MetaMetricRepository metaMetricRepository;
 
   @Override
   @Transactional
-  public ShowResponseDto createShow(ShowRequestDto request) {
-    log.info("Creating new show: {}", request.name());
+  public EventResponseDto createEvent(EventRequestDto request) {
+    log.info("Creating new event: {}", request.name());
 
-    showRepository
+    eventRepository
         .findByName(request.name())
         .ifPresent(
-            existing -> {
-              throw new ResourceAlreadyExistsException("Show", "name", request.name());
+            _ -> {
+              throw new ResourceAlreadyExistsException("Event", "name", request.name());
             });
 
     validatePagePathsAndCampaigns(request);
 
-    return ShowMapper.toDto(showRepository.save(ShowMapper.toEntity(request)));
+    return EventMapper.toDto(eventRepository.save(EventMapper.toEntity(request)));
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<ShowResponseDto> getAllShows() {
-    log.info("Fetching all shows");
-    return showRepository.findAll().stream().map(ShowMapper::toDto).toList();
+  public List<EventResponseDto> getAllEvents() {
+    log.info("Fetching all events");
+    return eventRepository.findAll().stream().map(EventMapper::toDto).toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean isEventNameAvailable(String name) {
+    log.info("Checking if event name is available: {}", name);
+    return !eventRepository.existsByName(name);
   }
 
   @Override
   @Transactional
-  public ShowResponseDto updateShow(Long id, ShowRequestDto request) {
-    log.info("Updating show with ID: {}", id);
+  public EventResponseDto updateEvent(Long id, EventRequestDto request) {
+    log.info("Updating event with ID: {}", id);
 
     validatePagePathsAndCampaigns(request);
 
-    return showRepository
+    return eventRepository
         .findById(id)
         .map(
-            existingShow -> {
+            existingevent -> {
               // check if name is being changed and if new name already exists
-              if (!existingShow.getName().equals(request.name())) {
-                showRepository
+              if (!existingevent.getName().equals(request.name())) {
+                eventRepository
                     .findByName(request.name())
                     .ifPresent(
-                        duplicate -> {
-                          throw new ResourceAlreadyExistsException("Show", "name", request.name());
+                        _ -> {
+                          throw new ResourceAlreadyExistsException("Event", "name", request.name());
                         });
               }
 
-              ShowMapper.updateEntity(existingShow, request);
-              return ShowMapper.toDto(showRepository.save(existingShow));
+              EventMapper.updateEntity(existingevent, request);
+              return EventMapper.toDto(eventRepository.save(existingevent));
             })
-        .orElseThrow(() -> new ResourceNotFoundException("Show", "id", id));
+        .orElseThrow(() -> new ResourceNotFoundException("Event", "id", id));
   }
 
   @Override
   @Transactional
-  public void deleteShow(Long id) {
-    log.info("Deleting show with ID: {}", id);
+  public void deleteEvent(Long id) {
+    log.info("Deleting event with ID: {}", id);
 
-    showRepository
+    eventRepository
         .findById(id)
         .ifPresentOrElse(
-            showRepository::delete,
+            eventRepository::delete,
             () -> {
-              throw new ResourceNotFoundException("Show", "id", id);
+              throw new ResourceNotFoundException("Event", "id", id);
             });
   }
 
   @Override
-  public Page<MetaMetric> getMetaMetricsByShowId(Long id, Pageable pageable) {
-    return showRepository
+  public Page<MetaMetric> getMetaMetricsByEventId(Long id, Pageable pageable) {
+    return eventRepository
         .findById(id)
         .map(
-            show ->
-                show.getCampaigns().isEmpty()
+            event ->
+                event.getCampaigns().isEmpty()
                     ? Page.<MetaMetric>empty(pageable)
-                    : metaMetricRepository.findByCampaignNameIsIn(show.getCampaigns(), pageable))
-        .orElseThrow(() -> new ResourceNotFoundException("Show", "id", id));
+                    : metaMetricRepository.findByCampaignNameIsIn(event.getCampaigns(), pageable))
+        .orElseThrow(() -> new ResourceNotFoundException("Event", "id", id));
   }
 
   @Override
-  public Page<GoogleAnalyticsMetric> getGoogleAnalyticsMetricsByShowId(Long id, Pageable pageable) {
-    return showRepository
+  public Page<GoogleAnalyticsMetric> getGoogleAnalyticsMetricsByEventId(
+      Long id, Pageable pageable) {
+    return eventRepository
         .findById(id)
         .map(
-            show ->
-                show.getPagePaths().isEmpty()
+            event ->
+                event.getPagePaths().isEmpty()
                     ? Page.<GoogleAnalyticsMetric>empty(pageable)
-                    : gaMetricRepository.findByPagePathIsIn(show.getPagePaths(), pageable))
-        .orElseThrow(() -> new ResourceNotFoundException("Show", "id", id));
+                    : gaMetricRepository.findByPagePathIsIn(event.getPagePaths(), pageable))
+        .orElseThrow(() -> new ResourceNotFoundException("Event", "id", id));
   }
 
-  private void validatePagePathsAndCampaigns(ShowRequestDto request) {
+  private void validatePagePathsAndCampaigns(EventRequestDto request) {
     if (request.pagePaths() != null && !request.pagePaths().isEmpty()) {
       Set<String> invalidPagePaths =
           request.pagePaths().stream()

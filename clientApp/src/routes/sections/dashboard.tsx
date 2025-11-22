@@ -1,18 +1,18 @@
-import type { RouteObject } from 'react-router';
+import type {RouteObject} from 'react-router';
 
-import { lazy, Suspense } from 'react';
-import { Outlet, Navigate } from 'react-router';
+import {lazy, Suspense} from 'react';
+import {Outlet, Navigate} from 'react-router';
 
-import { CONFIG } from 'src/global-config';
-import { DashboardLayout } from 'src/layouts/dashboard';
+import {CONFIG} from 'src/global-config';
+import {DashboardLayout} from 'src/layouts/dashboard';
 
-import { LoadingScreen } from 'src/components/loading-screen';
+import {LoadingScreen} from 'src/components/loading-screen';
 
-import { AccountLayout } from 'src/sections/account/account-layout';
+import {AccountLayout} from 'src/sections/account/account-layout';
 
-import { AuthGuard } from 'src/auth/guard';
+import {AuthGuard} from 'src/auth/guard';
 
-import { usePathname } from '../hooks';
+import {usePathname} from '../hooks';
 
 // ----------------------------------------------------------------------
 
@@ -81,7 +81,9 @@ const PermissionDeniedPage = lazy(() => import('src/pages/dashboard/permission')
 const ParamsPage = lazy(() => import('src/pages/dashboard/params'));
 const SubpathsPage = lazy(() => import('src/pages/dashboard/subpaths'));
 const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
-
+// Shows Page
+const ShowsListPage = lazy(() => import('src/pages/events/list'));
+const ShowsCreatePage = lazy(() => import('src/pages/events/new'));
 // ----------------------------------------------------------------------
 
 function SuspenseOutlet() {
@@ -117,6 +119,14 @@ export const dashboardRoutes: RouteObject[] = [
       { path: 'booking', element: <OverviewBookingPage /> },
       { path: 'file', element: <OverviewFilePage /> },
       { path: 'course', element: <OverviewCoursePage /> },
+      {
+        path: 'events',
+        children: [
+          {index: true, element: <ShowsListPage/>},
+          {path: 'list', element: <ShowsListPage/>},
+          {path: 'new', element: <ShowsCreatePage/>},
+        ],
+      },
       {
         path: 'user',
         children: [

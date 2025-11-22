@@ -1,12 +1,16 @@
 package com.fd.backend.dto;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-public record ShowResponseDto(
+public record EventResponseDto(
     Long id,
     String name,
     String description,
+    LocalDate campaignStartDate,
+    LocalDate campaignEndDate,
+    Set<LocalDate> eventDates,
     Set<String> pagePaths,
     Set<String> campaigns,
     LocalDateTime createdAt,

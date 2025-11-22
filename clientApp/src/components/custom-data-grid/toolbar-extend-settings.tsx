@@ -1,14 +1,14 @@
-import type { DataGridProps } from '@mui/x-data-grid';
-import type { ToolbarButtonBaseProps } from './toolbar-core';
+import type {DataGridProps} from '@mui/x-data-grid';
+import type {ToolbarButtonBaseProps} from './toolbar-core';
 
-import { useState, useCallback } from 'react';
-import { usePopover } from 'minimal-shared/hooks';
+import {useState, useCallback} from 'react';
+import {usePopover} from 'minimal-shared/hooks';
 
 import Menu from '@mui/material/Menu';
 import Tooltip from '@mui/material/Tooltip';
 import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
-import { svgIconClasses } from '@mui/material/SvgIcon';
+import {svgIconClasses} from '@mui/material/SvgIcon';
 
 import {
   EyeIcon,
@@ -18,8 +18,8 @@ import {
   DensityComfortableIcon,
 } from 'src/theme/core/components/mui-x-data-grid';
 
-import { Iconify } from '../iconify';
-import { ToolbarButtonBase } from './toolbar-core';
+import {Iconify} from '../iconify';
+import {ToolbarButtonBase} from './toolbar-core';
 
 // ----------------------------------------------------------------------
 
@@ -155,8 +155,8 @@ export function CustomToolbarSettingsButton({
 
         <Divider />
 
-        {renderToggleOption('Show column borders', 'showColumnVerticalBorder')}
-        {renderToggleOption('Show cell borders', 'showCellVerticalBorder')}
+        {renderToggleOption('Event column borders', 'showColumnVerticalBorder')}
+        {renderToggleOption('Event cell borders', 'showCellVerticalBorder')}
       </Menu>
     </>
   );

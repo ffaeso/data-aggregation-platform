@@ -2,7 +2,7 @@ CREATE EXTENSION IF NOT EXISTS citext;
 
 CREATE TABLE users
 (
-    id         bigserial PRIMARY KEY,
+    uuid UUID PRIMARY KEY,
     username   citext    NOT NULL UNIQUE,
     password   text      NOT NULL,
     role       text      NOT NULL DEFAULT 'USER',

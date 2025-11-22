@@ -5,10 +5,10 @@ import com.fd.backend.entity.GoogleAnalyticsMetric;
 import com.fd.backend.repository.GoogleAnalyticsMetricRepository;
 import com.fd.backend.service.IGoogleAnalyticsService;
 import com.google.analytics.data.v1beta.*;
+import jakarta.annotation.PostConstruct;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import javax.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,12 +24,12 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
   private final BetaAnalyticsDataClient analyticsDataClient;
   private final GoogleAnalyticsConfig analyticsConfig;
 
-  @Override
   /**
    * Run on startup after 5 seconds, then follow cronjob
    *
    * <p>3am EU/London time daily
    */
+  @Override
   @PostConstruct
   @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
   public void sync() {

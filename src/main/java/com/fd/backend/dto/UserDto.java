@@ -2,9 +2,11 @@ package com.fd.backend.dto;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.UUID;
 import org.springframework.security.core.GrantedAuthority;
 
 public record UserDto(
+    UUID id,
     String username,
     Boolean enabled,
     LocalDateTime createdAt,

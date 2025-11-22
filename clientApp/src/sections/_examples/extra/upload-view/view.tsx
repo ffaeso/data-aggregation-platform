@@ -1,7 +1,7 @@
-import type { PreviewOrientation } from 'src/components/upload';
-import type { FileThumbnailProps } from 'src/components/file-thumbnail';
+import type {PreviewOrientation} from 'src/components/upload';
+import type {FileThumbnailProps} from 'src/components/file-thumbnail';
 
-import { useState, useCallback } from 'react';
+import {useState, useCallback} from 'react';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -9,12 +9,12 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
-import { fData } from 'src/utils/format-number';
+import {fData} from 'src/utils/format-number';
 
-import { Iconify } from 'src/components/iconify';
-import { Upload, UploadBox, UploadAvatar } from 'src/components/upload';
+import {Iconify} from 'src/components/iconify';
+import {Upload, UploadBox, UploadAvatar} from 'src/components/upload';
 
-import { ComponentLayout } from '../../layout';
+import {ComponentLayout} from '../../layout';
 
 // ----------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ export function UploadView() {
             />
 
             <FormControlLabel
-              label="Show image"
+              label="Event image"
               control={
                 <Switch
                   checked={preview.showImage}

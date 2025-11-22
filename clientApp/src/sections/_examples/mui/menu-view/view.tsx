@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { usePopover } from 'minimal-shared/hooks';
+import {useState} from 'react';
+import {usePopover} from 'minimal-shared/hooks';
 
 import Menu from '@mui/material/Menu';
 import Button from '@mui/material/Button';
@@ -8,15 +8,15 @@ import IconButton from '@mui/material/IconButton';
 import ListItemText from '@mui/material/ListItemText';
 import ListItemButton from '@mui/material/ListItemButton';
 
-import { Iconify } from 'src/components/iconify';
+import {Iconify} from 'src/components/iconify';
 
-import { ComponentBox, ComponentLayout } from '../../layout';
+import {ComponentBox, ComponentLayout} from '../../layout';
 
 // ----------------------------------------------------------------------
 
 const OPTIONS = [
-  'Show some love to Material-UI',
-  'Show all notification content',
+  'Event some love to Material-UI',
+  'Event all notification content',
   'Hide sensitive notification content',
   'Hide all notification content',
 ];
