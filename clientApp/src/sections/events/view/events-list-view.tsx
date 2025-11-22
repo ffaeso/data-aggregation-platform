@@ -237,6 +237,7 @@ export default function EventsListView() {
             filters={filters}
             onResetPage={table.onResetPage}
             dateError={dateError}
+            tableData={dataFiltered}
           />
 
           {canReset && (
@@ -375,8 +376,8 @@ function applyFilter({inputData, comparator, filters, dateError}: ApplyFilterPro
   // Date range filtering: show event if any date (campaign period or event dates) falls within range
   if (!dateError && startDate && endDate) {
     inputData = inputData.filter((show) => {
-      const filterStart = new Date(startDate);
-      const filterEnd = new Date(endDate);
+      const filterStart = startDate.toDate();
+      const filterEnd = endDate.toDate();
 
       // Check if campaign period overlaps with filter range
       const campaignStart = new Date(show.campaignStartDate);

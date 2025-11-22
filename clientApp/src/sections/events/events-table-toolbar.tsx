@@ -24,13 +24,29 @@ type ShowTableFilters = {
   endDate: IDatePickerControl;
 };
 
+type Event = {
+  id: string;
+  name: string;
+  description: string;
+  campaignStartDate: string;
+  campaignEndDate: string;
+  eventDates?: string[];
+  pagePaths: string[];
+  campaigns: string[];
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+};
+
 type Props = {
   dateError: boolean;
   onResetPage: () => void;
   filters: UseSetStateReturn<ShowTableFilters>;
+  tableData: Event[];
 };
 
-export function EventsTableToolbar({ filters, onResetPage, dateError }: Props) {
+export function EventsTableToolbar({ filters, onResetPage, dateError, tableData }: Props) {
   const menuActions = usePopover();
 
   const { state: currentFilters, setState: updateFilters } = filters;
@@ -59,6 +75,62 @@ export function EventsTableToolbar({ filters, onResetPage, dateError }: Props) {
     [onResetPage, updateFilters]
   );
 
+  const handleExportCSV = useCallback(() => {
+    // Create CSV headers
+    const headers = [
+      'Event Name',
+      'Description',
+      'Campaign Start Date',
+      'Campaign End Date',
+      'Event Dates',
+      'Linked Pages',
+      'Meta Campaigns',
+      'Created At',
+      'Created By',
+      'Updated At',
+      'Updated By',
+    ];
+
+    // Create CSV rows
+    const rows = tableData.map((event) => [
+      event.name,
+      event.description || '',
+      new Date(event.campaignStartDate).toLocaleDateString(),
+      new Date(event.campaignEndDate).toLocaleDateString(),
+      event.eventDates?.map((d) => new Date(d).toLocaleDateString()).join('; ') || '',
+      event.pagePaths.join('; '),
+      event.campaigns.join('; '),
+      new Date(event.createdAt).toLocaleString(),
+      event.createdBy,
+      new Date(event.updatedAt).toLocaleString(),
+      event.updatedBy,
+    ]);
+
+    // Combine headers and rows
+    const csvContent = [
+      headers.join(','),
+      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
+    ].join('\n');
+
+    // Create blob and download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `events_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    menuActions.onClose();
+  }, [tableData, menuActions]);
+
+  const handlePrint = useCallback(() => {
+    window.print();
+    menuActions.onClose();
+  }, [menuActions]);
+
   const renderMenuActions = () => (
     <CustomPopover
       open={menuActions.open}
@@ -67,12 +139,12 @@ export function EventsTableToolbar({ filters, onResetPage, dateError }: Props) {
       slotProps={{ arrow: { placement: 'right-top' } }}
     >
       <MenuList>
-        <MenuItem onClick={() => menuActions.onClose()}>
+        <MenuItem onClick={handlePrint}>
           <Iconify icon="solar:printer-minimalistic-bold" />
           Print
         </MenuItem>
 
-        <MenuItem onClick={() => menuActions.onClose()}>
+        <MenuItem onClick={handleExportCSV}>
           <Iconify icon="solar:export-bold" />
           Export
         </MenuItem>
