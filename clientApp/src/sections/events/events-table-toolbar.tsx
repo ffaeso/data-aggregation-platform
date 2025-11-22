@@ -133,7 +133,7 @@ export function EventsTableToolbar({ filters, onResetPage, dateError }: Props) {
             fullWidth
             value={currentFilters.name}
             onChange={handleFilterName}
-            placeholder="Search event name, description, pages, or campaigns..."
+            placeholder="Search by event name, pages, campaigns..."
             slotProps={{
               input: {
                 startAdornment: (

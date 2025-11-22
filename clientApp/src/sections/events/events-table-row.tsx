@@ -77,25 +77,6 @@ export function EventsTableRow({ row, selected, onSelectRow, onDeleteRow }: Prop
           </Box>
         </TableCell>
 
-        <TableCell>
-          {row.description ? (
-            <Box
-              sx={{
-                maxWidth: 400,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {row.description}
-            </Box>
-          ) : (
-            <Box component="span" sx={{ color: 'text.disabled', fontSize: '0.875rem' }}>
-              —
-            </Box>
-          )}
-        </TableCell>
-
         <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.875rem' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>

@@ -68,7 +68,6 @@ type ShowTableFilters = {
 
 const TABLE_HEAD: TableHeadCellProps[] = [
   {id: 'name', label: 'Event Name', width: 180},
-  {id: 'description', label: 'Description'},
   {id: 'campaignDates', label: 'Campaign Period', width: 150},
   {id: 'eventDates', label: 'Event Dates', width: 120},
   {
@@ -350,7 +349,7 @@ type ApplyFilterProps = {
 };
 
 function applyFilter({inputData, comparator, filters, dateError}: ApplyFilterProps) {
-  const {name} = filters;
+  const {name, startDate, endDate} = filters;
 
   const stabilizedThis = inputData.map((el, index) => [el, index] as const);
 
@@ -367,19 +366,34 @@ function applyFilter({inputData, comparator, filters, dateError}: ApplyFilterPro
       const searchTerm = name.toLowerCase();
       return (
         show.name.toLowerCase().includes(searchTerm) ||
-        show.description.toLowerCase().includes(searchTerm) ||
         show.pagePaths.some((path) => path.toLowerCase().includes(searchTerm)) ||
         show.campaigns.some((campaign) => campaign.toLowerCase().includes(searchTerm))
       );
     });
   }
 
-  // Date filtering disabled for now - will be implemented later
-  // if (!dateError) {
-  //   if (startDate && endDate) {
-  //     inputData = inputData.filter((show) => fIsBetween(show.createdAt, startDate, endDate));
-  //   }
-  // }
+  // Date range filtering: show event if any date (campaign period or event dates) falls within range
+  if (!dateError && startDate && endDate) {
+    inputData = inputData.filter((show) => {
+      const filterStart = new Date(startDate);
+      const filterEnd = new Date(endDate);
+
+      // Check if campaign period overlaps with filter range
+      const campaignStart = new Date(show.campaignStartDate);
+      const campaignEnd = new Date(show.campaignEndDate);
+
+      const campaignOverlaps =
+        (campaignStart <= filterEnd && campaignEnd >= filterStart);
+
+      // Check if any event date falls within filter range
+      const hasEventDateInRange = show.eventDates?.some((dateStr) => {
+        const eventDate = new Date(dateStr);
+        return eventDate >= filterStart && eventDate <= filterEnd;
+      }) || false;
+
+      return campaignOverlaps || hasEventDateInRange;
+    });
+  }
 
   return inputData;
 }
