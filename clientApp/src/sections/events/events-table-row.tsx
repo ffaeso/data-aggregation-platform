@@ -33,7 +33,7 @@ export function EventsTableRow({ row, selected, onSelectRow, onDeleteRow }: Prop
   const confirmDialog = useBoolean();
   const menuActions = usePopover();
 
-  const detailsHref = `${paths.dashboard.events.list}/${row.id}`;
+  const detailsHref = paths.dashboard.events.details(row.id);
   const editHref = paths.dashboard.events.edit(row.id);
 
   return (

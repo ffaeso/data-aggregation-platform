@@ -85,6 +85,7 @@ const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
 const EventsListPage = lazy(() => import('src/pages/events/list'));
 const EventsCreatePage = lazy(() => import('src/pages/events/new'));
 const EventsEditPage = lazy(() => import('src/pages/events/[id]/edit'));
+const EventDetailsPage = lazy(() => import('src/pages/events/[id]/details'));
 // ----------------------------------------------------------------------
 
 function SuspenseOutlet() {
@@ -127,6 +128,7 @@ export const dashboardRoutes: RouteObject[] = [
           {path: 'list', element: <EventsListPage/>},
           {path: 'new', element: <EventsCreatePage/>},
           {path: ':id/edit', element: <EventsEditPage/>},
+          {path: ':id/details', element: <EventDetailsPage/>},
         ],
       },
       {

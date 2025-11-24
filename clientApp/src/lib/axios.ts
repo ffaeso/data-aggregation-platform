@@ -136,6 +136,8 @@ export const endpoints = {
     details: (id: string) => `/api/events/${id}`,
     delete: (id: string) => `/api/events/${id}`,
     checkName: '/api/events/check-name',
+    gaMetrics: (id: string) => `/api/events/${id}/ga-metrics`,
+    metaMetrics: (id: string) => `/api/events/${id}/meta-metrics`,
   },
   suggestions: {
     pagePaths: '/api/suggestions/page-paths',
