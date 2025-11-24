@@ -283,6 +283,7 @@ export function EventsCreateEditForm({currentEvent}: Props) {
                 !checkingName && nameAvailable === true
                   ? {
                     '& .MuiOutlinedInput-root': {
+                      backgroundColor: 'transparent',
                       '& fieldset': {
                         borderColor: 'success.main',
                       },
@@ -291,6 +292,9 @@ export function EventsCreateEditForm({currentEvent}: Props) {
                       },
                       '&.Mui-focused fieldset': {
                         borderColor: 'success.main',
+                      },
+                      '& input': {
+                        backgroundColor: 'transparent !important',
                       },
                     },
                     '& .MuiFormHelperText-root': {
