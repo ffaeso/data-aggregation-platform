@@ -1,8 +1,10 @@
 package com.fd.backend.service.impl;
 
 import com.fd.backend.dto.PdfUploadResponseDto;
-import com.fd.backend.entity.BalletSalesReport;
-import com.fd.backend.repository.BalletSalesReportRepository;
+import com.fd.backend.entity.BalletSales;
+import com.fd.backend.exception.PdfProcessingException;
+import com.fd.backend.exception.ResourceAlreadyExistsException;
+import com.fd.backend.repository.BalletSalesRepository;
 import com.fd.backend.service.IPdfProcessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,84 +30,90 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 public class PdfProcessServiceImpl implements IPdfProcessService {
-    private final BalletSalesReportRepository reportRepository;
+    private final BalletSalesRepository balletSalesRepository;
 
     @Transactional
     @Override
-    public PdfUploadResponseDto processPdfFile(File pdfFile) {
-        try (PDDocument document = Loader.loadPDF(pdfFile)) {
-            // extract data from pdf
-            Map<String, Object> metrics = extractMetricsFromPage1(document);
-            List<BalletSalesReport.TicketDetail> ticketDetails = extractTicketDetailsFromPage2(pdfFile);
-            LocalDate eventDate = parseEventDate(metrics);
-            Integer totalSalesQty = (Integer) metrics.get("total_sales_qty");
-            BigDecimal totalSalesValue = (BigDecimal) metrics.get("total_sales_value");
+    public PdfUploadResponseDto processPdfFile(File pdfFile, LocalDate reportDate) throws IOException {
+        PDDocument document = loadPdfDocument(pdfFile);
 
-            // save to db
-            BalletSalesReport savedReport = saveToDatabase(
-                    eventDate,
-                    totalSalesQty,
-                    totalSalesValue,
-                    ticketDetails
-            );
+        Map<String, Object> metrics = extractMetricsFromPage1(document);
+        List<BalletSales.TierBreakdown> tierBreakdown = extractTierBreakdownFromPage2(pdfFile);
 
-            return new PdfUploadResponseDto(
-                    true,
-                    "Pdf processed and saved successfully",
-                    savedReport.getEventDate(),
-                    savedReport.getTotalSalesQuantity(),
-                    savedReport.getTotalSalesValue(),
-                    savedReport.getId()
-            );
+        LocalDate eventDate = parseEventDate(metrics);
+        String showName = extractShowName(metrics);
+        Integer ticketsSold = extractInteger(metrics, "total_sales_qty");
+        BigDecimal dailyRevenue = extractBigDecimal(metrics, "total_sales_value");
 
-        } catch (Exception e) {
-            log.error("Error processing pdf file: {}", e.getMessage(), e);
-            return new PdfUploadResponseDto(
-                    false,
-                    "Error processing pdf: " + e.getMessage(),
-                    null,
-                    null,
-                    null,
-                    null
-            );
-        }
+        closePdfDocument(document);
+
+        BalletSales savedSales = saveToDatabase(
+                reportDate,
+                eventDate,
+                showName,
+                ticketsSold,
+                dailyRevenue,
+                tierBreakdown
+        );
+
+        log.info("Successfully processed PDF for report date: {} - event: {} - {}",
+                reportDate, eventDate, showName);
+
+        return new PdfUploadResponseDto(
+                true,
+                "PDF processed and saved successfully",
+                savedSales.getEventDate(),
+                savedSales.getTicketsSold(),
+                savedSales.getDailyRevenue(),
+                savedSales.getId()
+        );
     }
 
     @Transactional
-    protected BalletSalesReport saveToDatabase(
+    protected BalletSales saveToDatabase(
+            LocalDate reportDate,
             LocalDate eventDate,
-            Integer totalSalesQty,
-            BigDecimal totalSalesValue,
-            List<BalletSalesReport.TicketDetail> ticketDetails) {
+            String showName,
+            Integer ticketsSold,
+            BigDecimal dailyRevenue,
+            List<BalletSales.TierBreakdown> tierBreakdown) {
 
-        // check if report already exists for this event date
-        Optional<BalletSalesReport> existingReport = reportRepository.findByEventDate(eventDate);
-
-        BalletSalesReport report;
-        if (existingReport.isPresent()) {
-            // update existing
-            report = existingReport.get();
-            report.setTotalSalesQuantity(totalSalesQty);
-            report.setTotalSalesValue(totalSalesValue);
-            report.setProcessedAt(LocalDateTime.now());
-            report.setTicketDetails(ticketDetails);
-
-            log.warn("Report already exists for {}. Updating...", eventDate);
-        } else {
-            // create new report
-            report = BalletSalesReport.builder()
-                    .eventDate(eventDate)
-                    .totalSalesQuantity(totalSalesQty)
-                    .totalSalesValue(totalSalesValue)
-                    .processedAt(LocalDateTime.now())
-                    .ticketDetails(ticketDetails)
-                    .build();
+        if (balletSalesRepository.existsByReportDate(reportDate)) {
+            throw new ResourceAlreadyExistsException(
+                    String.format("Record already exists for report date: %s", reportDate));
         }
 
-        report = reportRepository.save(report);
-        log.info("Saved report ID: {} with {} ticket details", report.getId(), ticketDetails.size());
+        BalletSales sales = BalletSales.builder()
+                .reportDate(reportDate)
+                .eventDate(eventDate)
+                .showName(showName)
+                .ticketsSold(ticketsSold)
+                .dailyRevenue(dailyRevenue)
+                .realRevenuePerDay(dailyRevenue)
+                .dataSource("CURRENT")
+                .tierBreakdown(tierBreakdown)
+                .createdAt(LocalDateTime.now())
+                .build();
 
-        return report;
+        BalletSales saved = balletSalesRepository.save(sales);
+        log.info("Saved sales ID: {} with {} tier breakdown entries",
+                saved.getId(), tierBreakdown != null ? tierBreakdown.size() : 0);
+
+        return saved;
+    }
+
+    private PDDocument loadPdfDocument(File pdfFile) throws IOException {
+        PDDocument document = Loader.loadPDF(pdfFile);
+        if (document == null) {
+            throw new PdfProcessingException("Failed to load PDF document");
+        }
+        return document;
+    }
+
+    private void closePdfDocument(PDDocument document) throws IOException {
+        if (document != null) {
+            document.close();
+        }
     }
 
     private Map<String, Object> extractMetricsFromPage1(PDDocument document) throws IOException {
@@ -116,109 +124,192 @@ public class PdfProcessServiceImpl implements IPdfProcessService {
         stripper.setEndPage(1);
         String text = stripper.getText(document);
 
-        // extract event date
-        Pattern eventDatePattern = Pattern.compile("Event Date:\\s*(\\d{2}/\\d{2}/\\d{4})");
-        Matcher eventDateMatcher = eventDatePattern.matcher(text);
-        if (eventDateMatcher.find()) {
-            metrics.put("event_date", eventDateMatcher.group(1));
+        if (text == null || text.trim().isEmpty()) {
+            throw new PdfProcessingException("No text found on page 1");
         }
 
-        // extract total sales
-        Pattern totalSalesPattern = Pattern.compile("Total Sales\\s+(\\d+)\\s+£([\\d,]+\\.\\d{2})");
-        Matcher totalSalesMatcher = totalSalesPattern.matcher(text);
-        if (totalSalesMatcher.find()) {
-            metrics.put("total_sales_qty", Integer.parseInt(totalSalesMatcher.group(1)));
-            metrics.put("total_sales_value", new BigDecimal(totalSalesMatcher.group(2).replace(",", "")));
-        }
+        extractShowName(text, metrics);
+        extractEventDate(text, metrics);
+        extractTotalSales(text, metrics);
 
         return metrics;
     }
 
-    private List<BalletSalesReport.TicketDetail> extractTicketDetailsFromPage2(File pdfFile) throws IOException {
-        List<BalletSalesReport.TicketDetail> ticketDetails = new ArrayList<>();
+    private void extractShowName(String text, Map<String, Object> metrics) {
+        Pattern showNamePattern = Pattern.compile(
+                "Event:\\s*([^\\r\\n]+(?:[\\r\\n]+(?!Venue|Agents|Event Date:|Reservations)[^\\r\\n:]+)*)"
+        );
+        Matcher showNameMatcher = showNamePattern.matcher(text);
 
-        try (PDDocument document = Loader.loadPDF(pdfFile)) {
-            SpreadsheetExtractionAlgorithm extractor = new SpreadsheetExtractionAlgorithm();
-            PageIterator pageIterator = new ObjectExtractor(document).extract();
+        if (showNameMatcher.find()) {
+            String showName = showNameMatcher.group(1)
+                    .replaceAll("[\\r\\n]+", " ")
+                    .replaceAll("\\s+", " ")
+                    .trim();
+            metrics.put("show_name", showName);
+            log.info("Extracted show name: '{}'", showName);
+        }
+        else {
+            log.warn("Show name not found in PDF, using default");
+            metrics.put("show_name", "Ballet Nights");
+        }
+    }
 
-            // skip page 1
-            if (pageIterator.hasNext()) {
-                pageIterator.next();
-            }
+    private void extractEventDate(String text, Map<String, Object> metrics) {
+        Pattern eventDatePattern = Pattern.compile("Event Date:\\s*(\\d{2}/\\d{2}/\\d{4})");
+        Matcher eventDateMatcher = eventDatePattern.matcher(text);
 
-            // process page 2
-            if (pageIterator.hasNext()) {
-                Page page = pageIterator.next();
-                List<Table> tables = extractor.extract(page);
+        if (eventDateMatcher.find()) {
+            metrics.put("event_date", eventDateMatcher.group(1));
+        }
+        else {
+            throw new PdfProcessingException("Event date not found in PDF");
+        }
+    }
 
-                if (!tables.isEmpty()) {
-                    Table table = tables.getFirst();
-                    List<List<RectangularTextContainer>> rows = table.getRows();
+    private void extractTotalSales(String text, Map<String, Object> metrics) {
+        Pattern totalSalesPattern = Pattern.compile("Total Sales\\s+(\\d+)\\s+£([\\d,]+\\.\\d{2})");
+        Matcher totalSalesMatcher = totalSalesPattern.matcher(text);
 
-                    // find header row
-                    int headerIndex = -1;
-                    for (int i = 0; i < rows.size(); i++) {
-                        List<RectangularTextContainer> row = rows.get(i);
-                        if (!row.isEmpty()) {
-                            String firstCell = row.getFirst().getText().trim();
-                            if (firstCell.contains("Ticket") || firstCell.contains("Price")) {
-                                headerIndex = i;
-                                break;
-                            }
-                        }
-                    }
+        if (totalSalesMatcher.find()) {
+            metrics.put("total_sales_qty", Integer.parseInt(totalSalesMatcher.group(1)));
+            metrics.put("total_sales_value", new BigDecimal(totalSalesMatcher.group(2).replace(",", "")));
+        }
+        else {
+            throw new PdfProcessingException("Total sales data not found in PDF");
+        }
+    }
 
-                    // extract data rows (ticket price, sold qty from venue col)
-                    if (headerIndex != -1 && headerIndex + 1 < rows.size()) {
-                        for (int i = headerIndex + 1; i < rows.size(); i++) {
-                            List<RectangularTextContainer> row = rows.get(i);
+    private List<BalletSales.TierBreakdown> extractTierBreakdownFromPage2(File pdfFile) throws IOException {
+        List<BalletSales.TierBreakdown> tierBreakdown = new ArrayList<>();
 
-                            if (row.size() >= 2) {
-                                BigDecimal ticketPrice = parseBigDecimal(row.getFirst().getText());
-                                Integer soldQty = parseInteger(row.get(1).getText());
+        PDDocument document = loadPdfDocument(pdfFile);
+        SpreadsheetExtractionAlgorithm extractor = new SpreadsheetExtractionAlgorithm();
+        PageIterator pageIterator = new ObjectExtractor(document).extract();
 
-                                // only add valid rows
-                                if (ticketPrice != null && soldQty != null) {
-                                    ticketDetails.add(new BalletSalesReport.TicketDetail(
-                                            ticketPrice,
-                                            soldQty
-                                    ));
-                                }
-                            }
-                        }
-                    }
+        if (pageIterator.hasNext()) {
+            pageIterator.next();
+        }
+
+        if (!pageIterator.hasNext()) {
+            closePdfDocument(document);
+            throw new PdfProcessingException("Page 2 not found in PDF");
+        }
+
+        Page page = pageIterator.next();
+        List<Table> tables = extractor.extract(page);
+
+        if (tables.isEmpty()) {
+            closePdfDocument(document);
+            throw new PdfProcessingException("No tables found on page 2");
+        }
+
+        Table table = tables.getFirst();
+        int headerIndex = findHeaderRow(table);
+        extractTierData(table, headerIndex, tierBreakdown);
+
+        closePdfDocument(document);
+
+        return tierBreakdown;
+    }
+
+    private int findHeaderRow(Table table) {
+        List<List<RectangularTextContainer>> rows = table.getRows();
+
+        for (int i = 0; i < rows.size(); i++) {
+            List<RectangularTextContainer> row = rows.get(i);
+            if (!row.isEmpty()) {
+                String firstCell = row.getFirst().getText().trim();
+                if (firstCell.contains("Ticket") || firstCell.contains("Price")) {
+                    return i;
                 }
             }
         }
 
-        return ticketDetails;
+        throw new PdfProcessingException("Header row not found in table");
+    }
+
+    private void extractTierData(Table table, int headerIndex, List<BalletSales.TierBreakdown> tierBreakdown) {
+        List<List<RectangularTextContainer>> rows = table.getRows();
+
+        if (headerIndex + 1 >= rows.size()) {
+            return;
+        }
+
+        for (int i = headerIndex + 1; i < rows.size(); i++) {
+            List<RectangularTextContainer> row = rows.get(i);
+
+            if (row.size() >= 3) {
+                BigDecimal ticketPrice = parseBigDecimal(row.get(0).getText());
+                Integer sold = parseInteger(row.get(1).getText());
+                BigDecimal value = parseBigDecimal(row.get(2).getText());
+
+                if (ticketPrice != null && sold != null && sold > 0 && value != null) {
+                    tierBreakdown.add(new BalletSales.TierBreakdown(ticketPrice, sold, value));
+                }
+            }
+        }
     }
 
     private LocalDate parseEventDate(Map<String, Object> metrics) {
         String dateStr = (String) metrics.get("event_date");
-        if (dateStr != null) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            return LocalDate.parse(dateStr, formatter);
+
+        if (dateStr == null) {
+            throw new PdfProcessingException("Event date is missing from extracted metrics");
         }
-        return LocalDate.now();
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        return LocalDate.parse(dateStr, formatter);
+    }
+
+    private String extractShowName(Map<String, Object> metrics) {
+        String showName = (String) metrics.get("show_name");
+        return showName != null ? showName : "Ballet Nights";
+    }
+
+    private Integer extractInteger(Map<String, Object> metrics, String key) {
+        Object value = metrics.get(key);
+
+        if (value == null) {
+            throw new PdfProcessingException(String.format("%s is missing from extracted metrics", key));
+        }
+
+        if (!(value instanceof Integer)) {
+            throw new PdfProcessingException(String.format("Invalid type for %s", key));
+        }
+
+        return (Integer) value;
+    }
+
+    private BigDecimal extractBigDecimal(Map<String, Object> metrics, String key) {
+        Object value = metrics.get(key);
+
+        if (value == null) {
+            throw new PdfProcessingException(String.format("%s is missing from extracted metrics", key));
+        }
+
+        if (!(value instanceof BigDecimal)) {
+            throw new PdfProcessingException(String.format("Invalid type for %s", key));
+        }
+
+        return (BigDecimal) value;
     }
 
     private Integer parseInteger(String text) {
-        if (text == null || text.trim().isEmpty()) return null;
-        try {
-            return Integer.parseInt(text.trim().replace(",", ""));
-        } catch (NumberFormatException e) {
+        if (text == null || text.trim().isEmpty()) {
             return null;
         }
+
+        String cleaned = text.trim().replace(",", "");
+        return Integer.parseInt(cleaned);
     }
 
     private BigDecimal parseBigDecimal(String text) {
-        if (text == null || text.trim().isEmpty()) return null;
-        try {
-            String cleaned = text.trim().replace("£", "").replace(",", "");
-            return new BigDecimal(cleaned);
-        } catch (NumberFormatException e) {
+        if (text == null || text.trim().isEmpty()) {
             return null;
         }
+
+        String cleaned = text.trim().replace("£", "").replace(",", "");
+        return new BigDecimal(cleaned);
     }
 }

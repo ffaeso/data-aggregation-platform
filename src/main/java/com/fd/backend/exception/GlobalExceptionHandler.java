@@ -67,6 +67,51 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return new ResponseEntity<>(errorResponseDto, HttpStatus.CONFLICT);
   }
 
+  @ExceptionHandler(PdfProcessingException.class)
+  public ResponseEntity<ErrorResponseDto> handlePdfProcessingException(
+      PdfProcessingException exception, WebRequest request) {
+    log.error("PDF processing failed: {}", exception.getMessage());
+
+    ErrorResponseDto errorResponseDto =
+        new ErrorResponseDto(
+            request.getDescription(false),
+            HttpStatus.BAD_REQUEST.toString(),
+            exception.getMessage(),
+            LocalDateTime.now());
+
+    return new ResponseEntity<>(errorResponseDto, HttpStatus.BAD_REQUEST);
+  }
+
+  @ExceptionHandler(EmailProcessingException.class)
+  public ResponseEntity<ErrorResponseDto> handleEmailProcessingException(
+      EmailProcessingException exception, WebRequest request) {
+    log.error("Email processing failed: {}", exception.getMessage());
+
+    ErrorResponseDto errorResponseDto =
+        new ErrorResponseDto(
+            request.getDescription(false),
+            HttpStatus.INTERNAL_SERVER_ERROR.toString(),
+            exception.getMessage(),
+            LocalDateTime.now());
+
+    return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+
+  @ExceptionHandler(IOException.class)
+  public ResponseEntity<ErrorResponseDto> handleIOException(
+      IOException exception, WebRequest request) {
+    log.error("IO error occurred: {}", exception.getMessage(), exception);
+
+    ErrorResponseDto errorResponseDto =
+        new ErrorResponseDto(
+            request.getDescription(false),
+            HttpStatus.INTERNAL_SERVER_ERROR.toString(),
+            "File processing error: " + exception.getMessage(),
+            LocalDateTime.now());
+
+    return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+
   /**
    * Handles validation errors for request body fields annotated with validation constraints
    * (e.g., @NotNull, @Size, @Email).

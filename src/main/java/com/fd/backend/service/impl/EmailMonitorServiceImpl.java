@@ -1,46 +1,38 @@
 package com.fd.backend.service.impl;
 
 import com.fd.backend.config.EmailConfig;
-import com.fd.backend.dto.PdfUploadResponseDto;
 import com.fd.backend.exception.EmailProcessingException;
 import com.fd.backend.service.IEmailMonitorService;
-import com.fd.backend.service.IPdfProcessService;
+import com.fd.backend.service.helper.EmailProcessingHelper;
 import jakarta.mail.*;
 import jakarta.mail.search.*;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 public class EmailMonitorServiceImpl implements IEmailMonitorService {
-    private static final String TEMP_DIR = System.getProperty("java.io.tmpdir") + "/ballet_email_attachments";
 
     private final EmailConfig emailConfig;
-    private final IPdfProcessService pdfProcessService;
+    private final EmailProcessingHelper emailProcessingHelper;
 
     /**
      * Checks for new emails every day at 2:00 PM MYT
      */
-    @PostConstruct
     @Scheduled(cron = "0 0 14 * * *", zone = "Asia/Kuala_Lumpur")
     @Override
     public void monitorEmails() {
-        Store store = null;
-        Folder inbox = null;
-
         try {
-            // connect to email
+            Store store = null;
+            Folder inbox = null;
+
             Session session = emailConfig.getMailSession();
             store = session.getStore(emailConfig.getProtocol());
             store.connect(
@@ -49,11 +41,9 @@ public class EmailMonitorServiceImpl implements IEmailMonitorService {
                     emailConfig.getPassword()
             );
 
-            // open inbox
             inbox = store.getFolder("INBOX");
             inbox.open(Folder.READ_WRITE);
 
-            // search emails
             Date yesterday = Date.from(
                     LocalDateTime.now()
                             .minusDays(1)
@@ -67,161 +57,60 @@ public class EmailMonitorServiceImpl implements IEmailMonitorService {
 
             Message[] messages = inbox.search(combinedTerm);
 
-            // find the latest matching email
-            Message latestMatchingEmail = null;
-            Date latestDate = null;
+            Message latestMatchingEmail = findLatestMatchingEmail(messages);
 
-            for (Message message : messages) {
-                if (isExpectedEmail(message)) {
-                    Date messageDate = message.getSentDate();
-
-                    if (latestDate == null || messageDate.after(latestDate)) {
-                        latestDate = messageDate;
-                        latestMatchingEmail = message;
-                    }
-                }
-            }
-
-            // process only the latest matching email
             if (latestMatchingEmail != null) {
-                processEmail(latestMatchingEmail);
-
-                // mark all other matching emails as read (so they don't get processed again)
-                for (Message message : messages) {
-                    if (message != latestMatchingEmail && isExpectedEmail(message)) {
-                        message.setFlag(Flags.Flag.SEEN, true);
-                    }
-                }
+                emailProcessingHelper.processEmail(latestMatchingEmail);
+                markOtherEmailsAsRead(messages, latestMatchingEmail);
             }
 
-        } catch (Exception e) {
-            log.error("Error during email monitoring", e);
-            throw new EmailProcessingException("Error during email monitoring", e);
-
-        } finally {
-            // close connections after all processing is done
-            try {
-                if (inbox != null && inbox.isOpen()) {
-                    inbox.close(false);
-                }
-                if (store != null && store.isConnected()) {
-                    store.close();
-                }
-            } catch (Exception e) {
-                log.error("Error closing email connections", e);
-            }
+            closeConnections(inbox, store);
+        }
+        catch (Exception e) {
+            log.error("Error during email monitoring: {}", e.getMessage(), e);
+            throw new EmailProcessingException("Email monitoring failed", e);
         }
     }
 
-    private boolean isExpectedEmail(Message message) {
-        try {
-            String subject = message.getSubject();
-            String from = message.getFrom()[0].toString();
-            String senderEmail = extractEmailAddress(from);
+    private Message findLatestMatchingEmail(Message[] messages) throws MessagingException {
+        Message latestMatchingEmail = null;
+        Date latestDate = null;
 
-            boolean subjectMatches = subject != null &&
-                    subject.contains("Ballet Nights");
+        for (Message message : messages) {
+            if (emailProcessingHelper.isExpectedEmail(message)) {
+                Date messageDate = message.getSentDate();
 
-            boolean senderMatches = senderEmail != null &&
-                    senderEmail.equalsIgnoreCase(emailConfig.getExpectedSender());
-
-            return subjectMatches && senderMatches;
-
-        } catch (MessagingException e) {
-            log.warn("Error checking if email matches expected criteria: {}", e.getMessage());
-            return false;
-        }
-    }
-
-    private String extractEmailAddress(String from) {
-        if (from == null) {
-            return null;
-        }
-
-        int start = from.indexOf("<");
-        int end = from.indexOf(">");
-
-        if (start != -1 && end != -1) {
-            return from.substring(start + 1, end).trim();
-        }
-
-        return from.trim();
-    }
-
-    private void processEmail(Message message) throws Exception {
-        if (message.isMimeType("multipart/*")) {
-            Multipart multipart = (Multipart) message.getContent();
-
-            for (int i = 0; i < multipart.getCount(); i++) {
-                BodyPart bodyPart = multipart.getBodyPart(i);
-
-                if (isPdfAttachment(bodyPart)) {
-                    handlePdfAttachment(bodyPart, message);
+                if (latestDate == null || messageDate.after(latestDate)) {
+                    latestDate = messageDate;
+                    latestMatchingEmail = message;
                 }
             }
         }
 
-        message.setFlag(Flags.Flag.SEEN, true);
+        return latestMatchingEmail;
     }
 
-    private boolean isPdfAttachment(BodyPart bodyPart) throws MessagingException {
-        String disposition = bodyPart.getDisposition();
-        String contentType = bodyPart.getContentType();
-
-        return Part.ATTACHMENT.equalsIgnoreCase(disposition)
-                && contentType.toLowerCase().contains("pdf");
-    }
-
-    private void handlePdfAttachment(BodyPart bodyPart, Message message) throws Exception {
-        String filename = bodyPart.getFileName();
-        InputStream inputStream = bodyPart.getInputStream();
-
-        File pdfFile = savePdfToTempFile(inputStream, filename);
-
-        try {
-            PdfUploadResponseDto result = pdfProcessService.processPdfFile(pdfFile);
-
-            if (result.success()) {
-                message.setFlag(Flags.Flag.FLAGGED, true);
-            } else {
-                throw new EmailProcessingException("Pdf processing failed: " + result.message());
-            }
-        } finally {
-            deleteTempFile(pdfFile);
-        }
-    }
-
-    private File savePdfToTempFile(InputStream inputStream, String filename) throws Exception {
-        File tempDir = new File(TEMP_DIR);
-        if (!tempDir.exists() && !tempDir.mkdirs()) {
-            throw new EmailProcessingException("Failed to create temporary directory: " + TEMP_DIR);
-        }
-
-        File pdfFile = new File(TEMP_DIR, filename);
-
-        try (FileOutputStream fos = new FileOutputStream(pdfFile)) {
-            byte[] buffer = new byte[4096];
-            int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                fos.write(buffer, 0, bytesRead);
+    private void markOtherEmailsAsRead(Message[] messages, Message latestMatchingEmail) throws MessagingException {
+        for (Message message : messages) {
+            if (message != latestMatchingEmail && emailProcessingHelper.isExpectedEmail(message)) {
+                message.setFlag(Flags.Flag.SEEN, true);
             }
         }
-
-        return pdfFile;
     }
 
-    private void deleteTempFile(File file) {
-        if (file != null && file.exists()) {
-            if (!file.delete()) {
-                log.warn("Failed to delete temporary file: {}", file.getAbsolutePath());
-            }
+    private void closeConnections(Folder inbox, Store store) throws MessagingException {
+        if (inbox != null && inbox.isOpen()) {
+            inbox.close(false);
+        }
+        if (store != null && store.isConnected()) {
+            store.close();
         }
     }
 
     public void testEmailNow() {
-        System.out.println("\n MANUAL EMAIL CHECK TRIGGERED");
-        System.out.println("Checking inbox for emails...\n");
+        log.info("MANUAL EMAIL CHECK TRIGGERED");
+        log.info("Checking inbox for emails...");
         monitorEmails();
-        System.out.println("Email check complete [][][][]\n");
+        log.info("Email check complete");
     }
 }
