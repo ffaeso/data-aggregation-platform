@@ -1,5 +1,3 @@
-DROP TABLE IF EXISTS ballet_sales_reports CASCADE;
-
 CREATE TABLE ballet_sales
 (
     id BIGSERIAL PRIMARY KEY,
