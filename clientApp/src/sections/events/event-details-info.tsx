@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 
 import {fDate} from 'src/utils/format-time';
 
+import {Label} from 'src/components/label';
 import {Iconify} from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
@@ -126,9 +127,10 @@ export function EventDetailsInfo({event}: Props) {
         <Box>
           <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 1}}>
             <Iconify icon="eva:link-2-fill" width={20} />
-            <Typography variant="subtitle2">
-              Linked Pages ({event.pagePaths.length})
-            </Typography>
+            <Typography variant="subtitle2">Linked Pages</Typography>
+            <Label variant="soft" color="default">
+              {event.pagePaths.length}
+            </Label>
           </Box>
           <Box sx={{display: 'flex', flexWrap: 'wrap', gap: 0.5}}>
             {event.pagePaths.map((path) => (
@@ -150,9 +152,10 @@ export function EventDetailsInfo({event}: Props) {
         <Box>
           <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 1}}>
             <Iconify icon="solar:tag-horizontal-bold-duotone" width={20} />
-            <Typography variant="subtitle2">
-              Meta Campaigns ({event.campaigns.length})
-            </Typography>
+            <Typography variant="subtitle2">Meta Campaigns</Typography>
+            <Label variant="soft" color="default">
+              {event.campaigns.length}
+            </Label>
           </Box>
           <Box sx={{display: 'flex', flexWrap: 'wrap', gap: 0.5}}>
             {event.campaigns.map((campaign) => (

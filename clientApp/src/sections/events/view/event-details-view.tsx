@@ -200,7 +200,7 @@ export function EventDetailsView({event}: Props) {
               total={gaMetrics.length}
               percent={gaMetrics.length > 0 ? 100 : 0}
               value={totalNewUsers.toLocaleString()}
-              icon="solar:users-group-rounded-bold-duotone"
+              icon="solar:user-plus-bold"
               color={theme.vars.palette.info.main}
             />
 
@@ -221,7 +221,7 @@ export function EventDetailsView({event}: Props) {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}`}
-              icon="solar:wad-of-money-bold"
+              icon="custom:invoice-duotone"
               color={theme.vars.palette.warning.main}
             />
 
