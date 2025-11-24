@@ -1,6 +1,8 @@
 package com.fd.backend.exception;
 
 import com.fd.backend.dto.general.ErrorResponseDto;
+
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
