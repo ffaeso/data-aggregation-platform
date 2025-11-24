@@ -1,6 +1,6 @@
 import type {UseSetStateReturn} from 'minimal-shared/hooks';
-import type {IDatePickerControl} from 'src/types/common';
 import type {EventMetricTableFilters} from './types';
+import type {IDatePickerControl} from 'src/types/common';
 
 import {useCallback} from 'react';
 
