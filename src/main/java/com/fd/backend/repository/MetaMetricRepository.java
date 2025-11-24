@@ -26,6 +26,8 @@ public interface MetaMetricRepository extends JpaRepository<MetaMetric, Long> {
 
   Page<MetaMetric> findByCampaignNameIsIn(Set<String> campaignNames, Pageable pageable);
 
+  List<MetaMetric> findByCampaignNameIsIn(Set<String> campaignNames);
+
   @Query(
       value =
           """

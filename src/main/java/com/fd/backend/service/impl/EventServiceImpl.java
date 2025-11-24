@@ -1,7 +1,7 @@
 package com.fd.backend.service.impl;
 
-import com.fd.backend.dto.EventRequestDto;
-import com.fd.backend.dto.EventResponseDto;
+import com.fd.backend.dto.event.EventRequestDto;
+import com.fd.backend.dto.event.EventResponseDto;
 import com.fd.backend.entity.GoogleAnalyticsMetric;
 import com.fd.backend.entity.MetaMetric;
 import com.fd.backend.exception.ResourceAlreadyExistsException;
@@ -16,8 +16,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,6 +50,16 @@ public class EventServiceImpl implements IEventService {
   public List<EventResponseDto> getAllEvents() {
     log.info("Fetching all events");
     return eventRepository.findAll().stream().map(EventMapper::toDto).toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public EventResponseDto getEventById(Long id) {
+    log.info("Fetching event with ID: {}", id);
+    return eventRepository
+        .findById(id)
+        .map(EventMapper::toDto)
+        .orElseThrow(() -> new ResourceNotFoundException("Event", "id", id));
   }
 
   @Override
@@ -103,27 +111,26 @@ public class EventServiceImpl implements IEventService {
   }
 
   @Override
-  public Page<MetaMetric> getMetaMetricsByEventId(Long id, Pageable pageable) {
+  public List<MetaMetric> getMetaMetricsByEventId(Long id) {
     return eventRepository
         .findById(id)
         .map(
             event ->
                 event.getCampaigns().isEmpty()
-                    ? Page.<MetaMetric>empty(pageable)
-                    : metaMetricRepository.findByCampaignNameIsIn(event.getCampaigns(), pageable))
+                    ? List.<MetaMetric>of()
+                    : metaMetricRepository.findByCampaignNameIsIn(event.getCampaigns()))
         .orElseThrow(() -> new ResourceNotFoundException("Event", "id", id));
   }
 
   @Override
-  public Page<GoogleAnalyticsMetric> getGoogleAnalyticsMetricsByEventId(
-      Long id, Pageable pageable) {
+  public List<GoogleAnalyticsMetric> getGoogleAnalyticsMetricsByEventId(Long id) {
     return eventRepository
         .findById(id)
         .map(
             event ->
                 event.getPagePaths().isEmpty()
-                    ? Page.<GoogleAnalyticsMetric>empty(pageable)
-                    : gaMetricRepository.findByPagePathIsIn(event.getPagePaths(), pageable))
+                    ? List.<GoogleAnalyticsMetric>of()
+                    : gaMetricRepository.findByPagePathIsIn(event.getPagePaths()))
         .orElseThrow(() -> new ResourceNotFoundException("Event", "id", id));
   }
 

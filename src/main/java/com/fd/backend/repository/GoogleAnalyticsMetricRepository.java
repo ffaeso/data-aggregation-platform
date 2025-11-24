@@ -26,6 +26,8 @@ public interface GoogleAnalyticsMetricRepository
 
   Page<GoogleAnalyticsMetric> findByPagePathIsIn(Set<String> pagePaths, Pageable pageable);
 
+  List<GoogleAnalyticsMetric> findByPagePathIsIn(Set<String> pagePaths);
+
   @Query(
       value =
           """

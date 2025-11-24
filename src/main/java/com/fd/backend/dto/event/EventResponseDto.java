@@ -1,4 +1,4 @@
-package com.fd.backend.dto;
+package com.fd.backend.dto.event;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

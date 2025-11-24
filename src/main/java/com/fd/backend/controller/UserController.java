@@ -1,7 +1,7 @@
 package com.fd.backend.controller;
 
-import com.fd.backend.dto.ErrorResponseDto;
-import com.fd.backend.dto.UserDto;
+import com.fd.backend.dto.general.ErrorResponseDto;
+import com.fd.backend.dto.user.UserDto;
 import com.fd.backend.entity.User;
 import com.fd.backend.mapper.UserMapper;
 import io.swagger.v3.oas.annotations.Operation;

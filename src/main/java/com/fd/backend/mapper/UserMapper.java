@@ -1,6 +1,6 @@
 package com.fd.backend.mapper;
 
-import com.fd.backend.dto.UserDto;
+import com.fd.backend.dto.user.UserDto;
 import com.fd.backend.entity.User;
 import org.springframework.stereotype.Component;
 

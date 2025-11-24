@@ -93,6 +93,7 @@ export const paths = {
       root: `${ROOTS.DASHBOARD}/events`,
       list: `${ROOTS.DASHBOARD}/events/list`,
       new: `${ROOTS.DASHBOARD}/events/new`,
+      edit: (id: string) => `${ROOTS.DASHBOARD}/events/${id}/edit`,
     },
     root: ROOTS.DASHBOARD,
     mail: `${ROOTS.DASHBOARD}/mail`,

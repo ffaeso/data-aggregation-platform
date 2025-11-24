@@ -1,3 +1,4 @@
+import type {Event} from '../types';
 import type {IDatePickerControl} from 'src/types/common';
 import type {TableHeadCellProps} from 'src/components/table';
 
@@ -44,21 +45,6 @@ import {EventsTableToolbar} from '../events-table-toolbar';
 import {EventsTableFiltersResult} from '../events-table-filters-result';
 
 // ----------------------------------------------------------------------
-
-type Event = {
-  id: string;
-  name: string;
-  description: string;
-  campaignStartDate: string;
-  campaignEndDate: string;
-  eventDates?: string[];
-  pagePaths: string[];
-  campaigns: string[];
-  createdAt: string;
-  createdBy: string;
-  updatedAt: string;
-  updatedBy: string;
-};
 
 type ShowTableFilters = {
   name: string;

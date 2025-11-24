@@ -1,4 +1,4 @@
-package com.fd.backend.dto;
+package com.fd.backend.dto.user;
 
 import java.time.LocalDateTime;
 import java.util.Collection;

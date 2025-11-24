@@ -1,8 +1,11 @@
+import type {Event} from './types';
+
 import {useBoolean, usePopover} from 'minimal-shared/hooks';
 
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
+import Tooltip from '@mui/material/Tooltip';
 import MenuList from '@mui/material/MenuList';
 import MenuItem from '@mui/material/MenuItem';
 import TableRow from '@mui/material/TableRow';
@@ -19,23 +22,8 @@ import {CustomPopover} from 'src/components/custom-popover';
 
 // ----------------------------------------------------------------------
 
-type Show = {
-  id: string;
-  name: string;
-  description: string;
-  campaignStartDate: string;
-  campaignEndDate: string;
-  eventDates?: string[];
-  pagePaths: string[];
-  campaigns: string[];
-  createdAt: string;
-  createdBy: string;
-  updatedAt: string;
-  updatedBy: string;
-};
-
 type Props = {
-  row: Show;
+  row: Event;
   selected: boolean;
   onSelectRow: () => void;
   onDeleteRow: () => void;
@@ -46,7 +34,7 @@ export function EventsTableRow({ row, selected, onSelectRow, onDeleteRow }: Prop
   const menuActions = usePopover();
 
   const detailsHref = `${paths.dashboard.events.list}/${row.id}`;
-  const editHref = `${paths.dashboard.events.list}/${row.id}/edit`;
+  const editHref = paths.dashboard.events.edit(row.id);
 
   return (
     <>
@@ -65,16 +53,26 @@ export function EventsTableRow({ row, selected, onSelectRow, onDeleteRow }: Prop
         </TableCell>
 
         <TableCell>
-          <Box
-            sx={{
-              maxWidth: 250,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
+          <Tooltip
+            title={row.name.length > 35 ? row.name : ''}
+            placement="top"
+            arrow
           >
-            {row.name}
-          </Box>
+            <Box
+              component="span"
+              sx={{
+                maxWidth: 250,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                display: 'inline-block',
+                cursor: 'default',
+                userSelect: 'none',
+              }}
+            >
+              {row.name}
+            </Box>
+          </Tooltip>
         </TableCell>
 
         <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.875rem' }}>

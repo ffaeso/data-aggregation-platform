@@ -1,3 +1,5 @@
+import type {EventFormData} from './types';
+
 import * as z from 'zod';
 import {isAxiosError} from 'axios';
 import {useBoolean} from 'minimal-shared/hooks';
@@ -52,26 +54,11 @@ export const EventCreateSchema = z.object({
 
 // ----------------------------------------------------------------------
 
-type Show = {
-  id?: string;
-  name: string;
-  description: string;
-  campaignStartDate: Date;
-  campaignEndDate: Date;
-  eventDates?: Date[];
-  pagePaths: string[];
-  campaigns: string[];
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
-};
-
 type Props = {
-  currentShow?: Show;
+  currentEvent?: EventFormData;
 };
 
-export function EventsCreateEditForm({ currentShow }: Props) {
+export function EventsCreateEditForm({currentEvent}: Props) {
   const router = useRouter();
 
   const openDetails = useBoolean(true);
@@ -102,9 +89,14 @@ export function EventsCreateEditForm({ currentShow }: Props) {
     mode: 'all',
     resolver: zodResolver(EventCreateSchema),
     defaultValues,
-    values: currentShow ? {
-      ...currentShow,
-      eventDates: currentShow.eventDates?.map((date) => ({date})) || [],
+    values: currentEvent ? {
+      name: currentEvent.name,
+      description: currentEvent.description || '',
+      campaignStartDate: new Date(currentEvent.campaignStartDate),
+      campaignEndDate: new Date(currentEvent.campaignEndDate),
+      eventDates: currentEvent.eventDates?.map((date) => ({date: new Date(date)})) || [],
+      pagePaths: currentEvent.pagePaths,
+      campaigns: currentEvent.campaigns,
     } : undefined,
   });
 
@@ -114,6 +106,13 @@ export function EventsCreateEditForm({ currentShow }: Props) {
     handleSubmit,
     formState: {isSubmitting, errors},
   } = methods;
+
+  // Debug: log currentEvent when it changes
+  useEffect(() => {
+    if (currentEvent) {
+      console.log('Current event loaded:', currentEvent);
+    }
+  }, [currentEvent]);
 
   const eventName = watch('name');
   const description = watch('description');
@@ -132,8 +131,8 @@ export function EventsCreateEditForm({ currentShow }: Props) {
         eventDates: data.eventDates?.map((item) => item.date) || [],
       };
 
-      if (currentShow?.id) {
-        await axios.put(endpoints.events.details(currentShow.id), payload);
+      if (currentEvent?.id) {
+        await axios.put(endpoints.events.details(currentEvent.id), payload);
         toast.success('Update success!');
       } else {
         await axios.post(endpoints.events.list, payload);
@@ -220,8 +219,15 @@ export function EventsCreateEditForm({ currentShow }: Props) {
       clearTimeout(nameCheckDebounceRef.current);
     }
 
-    // Skip check if editing existing event or if name is empty
-    if (currentShow || !inputValue || inputValue.trim() === '') {
+    // Skip check if name is empty
+    if (!inputValue || inputValue.trim() === '') {
+      setNameAvailable(null);
+      setCheckingName(false);
+      return;
+    }
+
+    // Skip check if editing and name hasn't changed from original
+    if (currentEvent && inputValue === currentEvent.name) {
       setNameAvailable(null);
       setCheckingName(false);
       return;
@@ -244,7 +250,7 @@ export function EventsCreateEditForm({ currentShow }: Props) {
         setCheckingName(false);
       }
     }, 500);
-  }, [currentShow]);
+  }, [currentEvent]);
 
   useEffect(() => {
     if (eventName !== undefined) {
@@ -315,7 +321,15 @@ export function EventsCreateEditForm({ currentShow }: Props) {
                     ),
                   },
                 }}
-                helperText=" "
+                helperText={
+                  checkingName
+                    ? 'Checking availability...'
+                    : nameAvailable === true
+                    ? 'This name is available'
+                    : nameAvailable === false
+                    ? 'This name is already in use'
+                    : errors.name?.message || ' '
+                }
                 error={!!errors.name || (!checkingName && nameAvailable === false)}
               />
             </Box>
@@ -530,7 +544,7 @@ export function EventsCreateEditForm({ currentShow }: Props) {
   );
 
   const renderActions = () => {
-    const isNameTaken = !currentShow && nameAvailable === false;
+    const isNameTaken = !currentEvent && nameAvailable === false;
 
     return (
       <Box
@@ -548,7 +562,7 @@ export function EventsCreateEditForm({ currentShow }: Props) {
           loading={isSubmitting}
           disabled={isNameTaken || checkingName}
         >
-          {!currentShow ? 'Create event' : 'Save changes'}
+          {!currentEvent ? 'Create event' : 'Save changes'}
         </Button>
       </Box>
     );

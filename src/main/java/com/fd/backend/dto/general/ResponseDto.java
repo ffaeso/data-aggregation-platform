@@ -1,4 +1,4 @@
-package com.fd.backend.dto;
+package com.fd.backend.dto.general;
 
 /**
  * Generic response DTO for successful API responses

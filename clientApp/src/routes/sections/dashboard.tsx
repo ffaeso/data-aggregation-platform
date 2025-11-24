@@ -81,9 +81,10 @@ const PermissionDeniedPage = lazy(() => import('src/pages/dashboard/permission')
 const ParamsPage = lazy(() => import('src/pages/dashboard/params'));
 const SubpathsPage = lazy(() => import('src/pages/dashboard/subpaths'));
 const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
-// Shows Page
-const ShowsListPage = lazy(() => import('src/pages/events/list'));
-const ShowsCreatePage = lazy(() => import('src/pages/events/new'));
+// Events Page
+const EventsListPage = lazy(() => import('src/pages/events/list'));
+const EventsCreatePage = lazy(() => import('src/pages/events/new'));
+const EventsEditPage = lazy(() => import('src/pages/events/[id]/edit'));
 // ----------------------------------------------------------------------
 
 function SuspenseOutlet() {
@@ -122,9 +123,10 @@ export const dashboardRoutes: RouteObject[] = [
       {
         path: 'events',
         children: [
-          {index: true, element: <ShowsListPage/>},
-          {path: 'list', element: <ShowsListPage/>},
-          {path: 'new', element: <ShowsCreatePage/>},
+          {index: true, element: <EventsListPage/>},
+          {path: 'list', element: <EventsListPage/>},
+          {path: 'new', element: <EventsCreatePage/>},
+          {path: ':id/edit', element: <EventsEditPage/>},
         ],
       },
       {

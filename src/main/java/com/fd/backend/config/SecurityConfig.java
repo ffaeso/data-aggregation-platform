@@ -1,7 +1,7 @@
 package com.fd.backend.config;
 
-import com.fd.backend.dto.ErrorResponseDto;
-import com.fd.backend.dto.ResponseDto;
+import com.fd.backend.dto.general.ErrorResponseDto;
+import com.fd.backend.dto.general.ResponseDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

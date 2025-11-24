@@ -1,8 +1,10 @@
 package com.fd.backend.controller;
 
-import com.fd.backend.dto.ErrorResponseDto;
-import com.fd.backend.dto.EventRequestDto;
-import com.fd.backend.dto.EventResponseDto;
+import com.fd.backend.dto.event.EventRequestDto;
+import com.fd.backend.dto.event.EventResponseDto;
+import com.fd.backend.dto.general.ErrorResponseDto;
+import com.fd.backend.entity.GoogleAnalyticsMetric;
+import com.fd.backend.entity.MetaMetric;
 import com.fd.backend.service.IEventService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -16,9 +18,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -99,6 +98,32 @@ public class EventController {
     log.info("REST request to get all events");
     List<EventResponseDto> events = eventService.getAllEvents();
     return ResponseEntity.ok(events);
+  }
+
+  @GetMapping("/{id}")
+  @Operation(
+      summary = "Get event by ID",
+      description = "Retrieves a single event by its ID",
+      responses = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Event retrieved successfully",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = EventResponseDto.class))),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Event not found",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = ErrorResponseDto.class)))
+      })
+  public ResponseEntity<EventResponseDto> getEventById(@PathVariable Long id) {
+    log.info("REST request to get event with ID: {}", id);
+    EventResponseDto event = eventService.getEventById(id);
+    return ResponseEntity.ok(event);
   }
 
   @GetMapping("/check-name")
@@ -185,25 +210,16 @@ public class EventController {
   @GetMapping("/{id}/ga-metrics")
   @Operation(
       summary = "Get GA metrics for a event",
-      description =
-          """
-                      Retrieves paginated Google Analytics metrics for all page paths linked to this event.
-
-                      **Pagination parameters:**
-                      - `page` - Page number (0-indexed, default: 0)
-                      - `size` - Records per page (default: 50, max recommended: 100)
-                      - `sort` - Sort field and direction, format: `field,direction` (default: metricDate,desc)
-
-                      **Examples:**
-                      - First page: `?page=0&size=50`
-                      - Second page: `?page=1&size=50`
-                      - Sort ascending by date: `?sort=metricDate,asc`
-                      - Sort by new users descending: `?sort=newUsers,desc`
-                      - Combined: `?page=0&size=20&sort=totalUsers,desc`
-
-                      **Available sort fields:** metricDate, newUsers, totalUsers, pagePath""",
+      description = "Retrieves Google Analytics metrics for all page paths linked to this event",
       responses = {
-        @ApiResponse(responseCode = "200", description = "GA metrics retrieved successfully"),
+        @ApiResponse(
+            responseCode = "200",
+            description = "GA metrics retrieved successfully",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    array =
+                        @ArraySchema(schema = @Schema(implementation = GoogleAnalyticsMetric.class)))),
         @ApiResponse(
             responseCode = "404",
             description = "Event not found",
@@ -212,41 +228,23 @@ public class EventController {
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = ErrorResponseDto.class)))
       })
-  public ResponseEntity<?> getEventGaMetrics(
-      @PathVariable Long id,
-      @Parameter(hidden = true)
-          @PageableDefault(
-              page = 0,
-              size = 50,
-              sort = "metricDate",
-              direction = Sort.Direction.DESC)
-          Pageable pageable) {
+  public ResponseEntity<List<GoogleAnalyticsMetric>> getEventGaMetrics(@PathVariable Long id) {
     log.info("REST request to get GA metrics for event with ID: {}", id);
-    return ResponseEntity.ok(eventService.getGoogleAnalyticsMetricsByEventId(id, pageable));
+    return ResponseEntity.ok(eventService.getGoogleAnalyticsMetricsByEventId(id));
   }
 
   @GetMapping("/{id}/meta-metrics")
   @Operation(
       summary = "Get Meta metrics for a event",
-      description =
-          """
-                      Retrieves paginated Meta (Facebook) advertising metrics for all campaigns linked to this event.
-
-                      **Pagination parameters:**
-                      - `page` - Page number (0-indexed, default: 0)
-                      - `size` - Records per page (default: 50, max recommended: 100)
-                      - `sort` - Sort field and direction, format: `field,direction` (default: metricDate,desc)
-
-                      **Examples:**
-                      - First page: `?page=0&size=50`
-                      - Second page: `?page=1&size=50`
-                      - Sort ascending by date: `?sort=metricDate,asc`
-                      - Sort by spend descending: `?sort=spend,desc`
-                      - Combined: `?page=0&size=20&sort=addToCart,desc`
-
-                      **Available sort fields:** metricDate, campaignName, spend, addToCart""",
+      description = "Retrieves Meta (Facebook) advertising metrics for all campaigns linked to this event",
       responses = {
-        @ApiResponse(responseCode = "200", description = "Meta metrics retrieved successfully"),
+        @ApiResponse(
+            responseCode = "200",
+            description = "Meta metrics retrieved successfully",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    array = @ArraySchema(schema = @Schema(implementation = MetaMetric.class)))),
         @ApiResponse(
             responseCode = "404",
             description = "Event not found",
@@ -255,16 +253,8 @@ public class EventController {
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = ErrorResponseDto.class)))
       })
-  public ResponseEntity<?> getEventMetaMetrics(
-      @PathVariable Long id,
-      @Parameter(hidden = true)
-          @PageableDefault(
-              page = 0,
-              size = 50,
-              sort = "metricDate",
-              direction = Sort.Direction.DESC)
-          Pageable pageable) {
+  public ResponseEntity<List<MetaMetric>> getEventMetaMetrics(@PathVariable Long id) {
     log.info("REST request to get Meta metrics for event with ID: {}", id);
-    return ResponseEntity.ok(eventService.getMetaMetricsByEventId(id, pageable));
+    return ResponseEntity.ok(eventService.getMetaMetricsByEventId(id));
   }
 }

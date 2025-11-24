@@ -1,7 +1,7 @@
 package com.fd.backend.mapper;
 
-import com.fd.backend.dto.EventRequestDto;
-import com.fd.backend.dto.EventResponseDto;
+import com.fd.backend.dto.event.EventRequestDto;
+import com.fd.backend.dto.event.EventResponseDto;
 import com.fd.backend.entity.Event;
 
 public class EventMapper {
