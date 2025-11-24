@@ -3,12 +3,11 @@ package com.fd.backend.service.impl;
 import com.fd.backend.repository.BalletSalesRepository;
 import com.fd.backend.service.IBackfillOrchestratorService;
 import com.fd.backend.service.IEmailBackfillService;
-import jakarta.annotation.PostConstruct;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor
@@ -18,9 +17,10 @@ public class BackfillOrchestratorServiceImpl implements IBackfillOrchestratorSer
     private final BalletSalesRepository balletSalesRepository;
     private final IEmailBackfillService emailBackfillService;
 
-    @PostConstruct
-    @Override
-    public void checkAndBackfillIfNeeded() {
+  // Run once, 5 seconds after startup
+  @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE)
+  @Override
+  public void checkAndBackfillIfNeeded() {
         log.info("=== Checking if backfill is needed ===");
 
         // get most recent report date from CURRENT data

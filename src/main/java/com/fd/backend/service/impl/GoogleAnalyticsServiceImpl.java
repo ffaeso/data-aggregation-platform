@@ -5,7 +5,6 @@ import com.fd.backend.entity.GoogleAnalyticsMetric;
 import com.fd.backend.repository.GoogleAnalyticsMetricRepository;
 import com.fd.backend.service.IGoogleAnalyticsService;
 import com.google.analytics.data.v1beta.*;
-import jakarta.annotation.PostConstruct;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -25,12 +24,10 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
   private final GoogleAnalyticsConfig analyticsConfig;
 
   /**
-   * Run on startup after 5 seconds, then follow cronjob
-   *
-   * <p>3am EU/London time daily
+   * Run on startup (5 seconds after app starts) AND daily at 3am EU/London time
    */
   @Override
-  @PostConstruct
+  @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE)
   @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
   public void sync() {
     LocalDate endDate = LocalDate.now();

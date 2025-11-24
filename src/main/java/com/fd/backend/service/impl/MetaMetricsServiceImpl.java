@@ -32,8 +32,11 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
   private final MetaConfig metaConfig;
   private final MetaMetricRepository metaMetricRepository;
 
+  /**
+   * Run on startup (5 seconds after app starts) AND daily at 3am EU/London time
+   */
   @Override
-  @PostConstruct
+  @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE)
   @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
   public void sync() {
     LocalDate latestDate = metaMetricRepository.findLatestMetricDate().orElse(null);
