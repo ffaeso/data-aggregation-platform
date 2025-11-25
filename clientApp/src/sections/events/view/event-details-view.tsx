@@ -5,10 +5,11 @@ import useSWR from 'swr';
 import {sumBy} from 'es-toolkit';
 import {useState, useCallback} from 'react';
 import {varAlpha} from 'minimal-shared/utils';
-import {useSetState} from 'minimal-shared/hooks';
+import {useTabs, useSetState} from 'minimal-shared/hooks';
 
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
+import Grid from '@mui/material/Grid';
 import Tabs from '@mui/material/Tabs';
 import Card from '@mui/material/Card';
 import Table from '@mui/material/Table';
@@ -16,10 +17,11 @@ import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
 import {useTheme} from '@mui/material/styles';
 import TableBody from '@mui/material/TableBody';
+import CardHeader from '@mui/material/CardHeader';
 
 import {paths} from 'src/routes/paths';
 
-import {fIsAfter, fIsBetween} from 'src/utils/format-time';
+import {fDate, fIsAfter, fIsBetween} from 'src/utils/format-time';
 
 import {fetcher, endpoints} from 'src/lib/axios';
 import {DashboardContent} from 'src/layouts/dashboard';
@@ -27,6 +29,7 @@ import {DashboardContent} from 'src/layouts/dashboard';
 import {Label} from 'src/components/label';
 import {Iconify} from 'src/components/iconify';
 import {Scrollbar} from 'src/components/scrollbar';
+import {Chart, useChart} from 'src/components/chart';
 import {CustomBreadcrumbs} from 'src/components/custom-breadcrumbs';
 import {
   useTable,
@@ -63,6 +66,7 @@ type Props = {
 
 export function EventDetailsView({event}: Props) {
   const theme = useTheme();
+  const tabs = useTabs('overview');
   const table = useTable({defaultOrderBy: 'date', defaultOrder: 'desc'});
 
   const {data: gaMetrics = []} = useSWR<GoogleAnalyticsMetric[]>(
@@ -169,6 +173,98 @@ export function EventDetailsView({event}: Props) {
     [updateFilters, table]
   );
 
+  // Prepare chart data - group metrics by date
+  const metricsGroupedByDate = unifiedMetrics.reduce((acc, metric) => {
+    const date = metric.date;
+    if (!acc[date]) {
+      acc[date] = {date, newUsers: 0, totalUsers: 0, spend: 0, addToCart: 0};
+    }
+    acc[date].newUsers += metric.newUsers || 0;
+    acc[date].totalUsers += metric.totalUsers || 0;
+    acc[date].spend += Number(metric.spend) || 0;
+    acc[date].addToCart += metric.addToCart || 0;
+    return acc;
+  }, {} as Record<string, { date: string; newUsers: number; totalUsers: number; spend: number; addToCart: number }>);
+
+  const sortedDates = Object.keys(metricsGroupedByDate).sort();
+  const chartCategories = sortedDates.map((date) => fDate(date));
+
+  // Chart options for metrics over time
+  const metricsOverTimeChartOptions = useChart({
+    colors: [theme.vars.palette.info.main, theme.vars.palette.success.main],
+    stroke: {curve: 'smooth'},
+    xaxis: {
+      categories: chartCategories,
+      tickAmount: Math.min(chartCategories.length - 1, 6),
+      labels: {
+        rotate: -45,
+        rotateAlways: false,
+        hideOverlappingLabels: true,
+      },
+    },
+    legend: {show: true},
+    tooltip: {
+      x: {
+        show: true,
+      },
+      y: {
+        formatter: (value: number) => value.toLocaleString(),
+      },
+    },
+  });
+
+  const metricsOverTimeSeries = [
+    {
+      name: 'New Users',
+      data: sortedDates.map((date) => metricsGroupedByDate[date].newUsers),
+    },
+    {
+      name: 'Total Users',
+      data: sortedDates.map((date) => metricsGroupedByDate[date].totalUsers),
+    },
+  ];
+
+  // Chart options for spend and conversions over time
+  const spendConversionChartOptions = useChart({
+    colors: [theme.vars.palette.warning.main, theme.vars.palette.error.main],
+    stroke: {curve: 'smooth'},
+    xaxis: {
+      categories: chartCategories,
+      tickAmount: Math.min(chartCategories.length - 1, 6),
+      labels: {
+        rotate: -45,
+        rotateAlways: false,
+        hideOverlappingLabels: true,
+      },
+    },
+    yaxis: {
+      labels: {
+        formatter: (value: number) => value.toFixed(2),
+      },
+    },
+    legend: {show: true},
+    tooltip: {
+      x: {
+        show: true,
+      },
+      y: {
+        formatter: (value: number, {seriesIndex}: any) =>
+          seriesIndex === 0 ? `£${value.toFixed(2)}` : value.toLocaleString(),
+      },
+    },
+  });
+
+  const spendConversionSeries = [
+    {
+      name: 'Spend',
+      data: sortedDates.map((date) => metricsGroupedByDate[date].spend),
+    },
+    {
+      name: 'Add to Cart',
+      data: sortedDates.map((date) => metricsGroupedByDate[date].addToCart),
+    },
+  ];
+
   // Truncate very long event names for breadcrumbs
   const displayName = event.name.length > 50 ? `${event.name.substring(0, 50)}...` : event.name;
 
@@ -189,130 +285,191 @@ export function EventDetailsView({event}: Props) {
 
       <EventDetailsInfo event={event} />
 
-      <Card sx={{mb: {xs: 3, md: 5}, height: 108, display: 'flex', alignItems: 'center'}}>
-        <Scrollbar>
-          <Stack
-            divider={<Divider orientation="vertical" flexItem sx={{borderStyle: 'dashed'}} />}
-            sx={{py: 2, flexDirection: 'row'}}
-          >
-            <EventMetricAnalytic
-              title="New Users"
-              total={gaMetrics.length}
-              percent={gaMetrics.length > 0 ? 100 : 0}
-              value={totalNewUsers.toLocaleString()}
-              icon="solar:user-plus-bold"
-              color={theme.vars.palette.info.main}
-            />
-
-            <EventMetricAnalytic
-              title="Total Users"
-              total={gaMetrics.length}
-              percent={gaMetrics.length > 0 ? 100 : 0}
-              value={totalUsers.toLocaleString()}
-              icon="solar:users-group-rounded-bold-duotone"
-              color={theme.vars.palette.success.main}
-            />
-
-            <EventMetricAnalytic
-              title="Total Spend"
-              total={metaMetrics.length}
-              percent={metaMetrics.length > 0 ? 100 : 0}
-              value={`$${totalSpend.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}`}
-              icon="custom:invoice-duotone"
-              color={theme.vars.palette.warning.main}
-            />
-
-            <EventMetricAnalytic
-              title="Add to Cart"
-              total={metaMetrics.length}
-              percent={metaMetrics.length > 0 ? 100 : 0}
-              value={totalAddToCart.toLocaleString()}
-              icon="solar:cart-plus-bold"
-              color={theme.vars.palette.error.main}
-            />
-          </Stack>
-        </Scrollbar>
-      </Card>
-
       <Card>
         <Tabs
-          value={currentFilters.source}
-          onChange={handleFilterSource}
+          value={tabs.value}
+          onChange={tabs.onChange}
           sx={{
-            px: {md: 2.5},
+            px: 3,
             boxShadow: `inset 0 -2px 0 0 ${varAlpha(theme.vars.palette.grey['500Channel'], 0.08)}`,
           }}
         >
-          {TABS.map((tab) => (
-            <Tab
-              key={tab.value}
-              value={tab.value}
-              label={
-                <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
-                  {tab.icon && <Iconify icon={tab.icon} width={18} />}
-                  {tab.label}
-                </Box>
-              }
-              iconPosition="end"
-              icon={
-                <Label
-                  variant={
-                    ((tab.value === 'all' || tab.value === currentFilters.source) && 'filled') ||
-                    'soft'
-                  }
-                  color={tab.color}
-                >
-                  {tab.count}
-                </Label>
-              }
-            />
-          ))}
+          <Tab value="overview" label="Overview"/>
+          <Tab value="metrics" label="Metrics"/>
         </Tabs>
 
-        <EventMetricTableToolbar
-          filters={filters}
-          dateError={dateError}
-          onResetPage={table.onResetPage}
-        />
+        {tabs.value === 'overview' && (
+          <Box sx={{p: 3}}>
+            <Card sx={{mb: 3, height: 108, display: 'flex', alignItems: 'center'}}>
+              <Scrollbar>
+                <Stack
+                  divider={<Divider orientation="vertical" flexItem sx={{borderStyle: 'dashed'}}/>}
+                  sx={{py: 2, flexDirection: 'row'}}
+                >
+                  <EventMetricAnalytic
+                    title="New Users"
+                    total={gaMetrics.length}
+                    percent={gaMetrics.length > 0 ? 100 : 0}
+                    value={totalNewUsers.toLocaleString()}
+                    icon="solar:user-plus-bold"
+                    color={theme.vars.palette.info.main}
+                  />
 
-        <Box sx={{position: 'relative'}}>
-          <Scrollbar>
-            <Table size={table.dense ? 'small' : 'medium'} sx={{minWidth: 960}}>
-              <TableHeadCustom
-                order={table.order}
-                orderBy={table.orderBy}
-                headCells={TABLE_HEAD}
-                onSort={table.onSort}
-              />
+                  <EventMetricAnalytic
+                    title="Total Users"
+                    total={gaMetrics.length}
+                    percent={gaMetrics.length > 0 ? 100 : 0}
+                    value={totalUsers.toLocaleString()}
+                    icon="solar:users-group-rounded-bold-duotone"
+                    color={theme.vars.palette.success.main}
+                  />
 
-              <TableBody>
-                {dataFiltered
-                  .slice(
-                    table.page * table.rowsPerPage,
-                    table.page * table.rowsPerPage + table.rowsPerPage
-                  )
-                  .map((row) => (
-                    <EventMetricTableRow key={row.id} row={row} />
-                  ))}
+                  <EventMetricAnalytic
+                    title="Total Spend"
+                    total={metaMetrics.length}
+                    percent={metaMetrics.length > 0 ? 100 : 0}
+                    value={`£${totalSpend.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}`}
+                    icon="custom:invoice-duotone"
+                    color={theme.vars.palette.warning.main}
+                  />
 
-                <TableNoData notFound={notFound} />
-              </TableBody>
-            </Table>
-          </Scrollbar>
-        </Box>
+                  <EventMetricAnalytic
+                    title="Add to Cart"
+                    total={metaMetrics.length}
+                    percent={metaMetrics.length > 0 ? 100 : 0}
+                    value={totalAddToCart.toLocaleString()}
+                    icon="solar:cart-plus-bold"
+                    color={theme.vars.palette.error.main}
+                  />
+                </Stack>
+              </Scrollbar>
+            </Card>
 
-        <TablePaginationCustom
-          page={table.page}
-          dense={table.dense}
-          count={dataFiltered.length}
-          rowsPerPage={table.rowsPerPage}
-          onPageChange={table.onChangePage}
-          onChangeDense={table.onChangeDense}
-          onRowsPerPageChange={table.onChangeRowsPerPage}
-        />
+            <Grid container spacing={3}>
+              <Grid size={{xs: 12, md: 6}}>
+                <Card>
+                  <CardHeader title="User Metrics" subheader="New and total users over time"/>
+                  <Chart
+                    type="area"
+                    series={metricsOverTimeSeries}
+                    options={metricsOverTimeChartOptions}
+                    slotProps={{loading: {p: 2.5}}}
+                    sx={{
+                      pl: 1,
+                      py: 2.5,
+                      pr: 2.5,
+                      height: 364,
+                    }}
+                  />
+                </Card>
+              </Grid>
+
+              <Grid size={{xs: 12, md: 6}}>
+                <Card>
+                  <CardHeader
+                    title="Spend & Conversions"
+                    subheader="Campaign spend and add to cart actions"
+                  />
+                  <Chart
+                    type="area"
+                    series={spendConversionSeries}
+                    options={spendConversionChartOptions}
+                    slotProps={{loading: {p: 2.5}}}
+                    sx={{
+                      pl: 1,
+                      py: 2.5,
+                      pr: 2.5,
+                      height: 364,
+                    }}
+                  />
+                </Card>
+              </Grid>
+            </Grid>
+          </Box>
+        )}
+
+        {tabs.value === 'metrics' && (
+          <Box>
+            <Tabs
+              value={currentFilters.source}
+              onChange={handleFilterSource}
+              sx={{
+                px: {md: 2.5},
+                boxShadow: `inset 0 -2px 0 0 ${varAlpha(theme.vars.palette.grey['500Channel'], 0.08)}`,
+              }}
+            >
+              {TABS.map((tab) => (
+                <Tab
+                  key={tab.value}
+                  value={tab.value}
+                  label={
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                      {tab.icon && <Iconify icon={tab.icon} width={18}/>}
+                      {tab.label}
+                    </Box>
+                  }
+                  iconPosition="end"
+                  icon={
+                    <Label
+                      variant={
+                        ((tab.value === 'all' || tab.value === currentFilters.source) && 'filled') ||
+                        'soft'
+                      }
+                      color={tab.color}
+                    >
+                      {tab.count}
+                    </Label>
+                  }
+                />
+              ))}
+            </Tabs>
+
+            <EventMetricTableToolbar
+              filters={filters}
+              dateError={dateError}
+              onResetPage={table.onResetPage}
+            />
+
+            <Box sx={{position: 'relative'}}>
+              <Scrollbar>
+                <Table size={table.dense ? 'small' : 'medium'} sx={{minWidth: 960}}>
+                  <TableHeadCustom
+                    order={table.order}
+                    orderBy={table.orderBy}
+                    headCells={TABLE_HEAD}
+                    onSort={table.onSort}
+                  />
+
+                  <TableBody>
+                    {dataFiltered
+                      .slice(
+                        table.page * table.rowsPerPage,
+                        table.page * table.rowsPerPage + table.rowsPerPage
+                      )
+                      .map((row) => (
+                        <EventMetricTableRow key={row.id} row={row}/>
+                      ))}
+
+                    <TableNoData notFound={notFound}/>
+                  </TableBody>
+                </Table>
+              </Scrollbar>
+            </Box>
+
+            <TablePaginationCustom
+              page={table.page}
+              dense={table.dense}
+              count={dataFiltered.length}
+              rowsPerPage={table.rowsPerPage}
+              onPageChange={table.onChangePage}
+              onChangeDense={table.onChangeDense}
+              onRowsPerPageChange={table.onChangeRowsPerPage}
+            />
+          </Box>
+        )}
       </Card>
     </DashboardContent>
   );
