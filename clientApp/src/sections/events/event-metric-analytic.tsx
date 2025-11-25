@@ -6,8 +6,6 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 
-import {fShortenNumber} from 'src/utils/format-number';
-
 import {Iconify} from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
@@ -68,20 +66,13 @@ export function EventMetricAnalytic({title, total, icon, color, percent, value}:
         />
       </Box>
 
-      <div>
-        <Typography variant="subtitle1">{title}</Typography>
+      <Box>
+        <Typography variant="body2" sx={{color: 'text.secondary', mb: 0.5}}>
+          {title}
+        </Typography>
 
-        <Box
-          component="span"
-          sx={{my: 0.5, display: 'block', typography: 'body2', color: 'text.disabled'}}
-        >
-          {fShortenNumber(total)} metric{total !== 1 ? 's' : ''}
-        </Box>
-
-        <Box component="span" sx={{typography: 'subtitle2'}}>
-          {value}
-        </Box>
-      </div>
+        <Typography variant="h6">{value}</Typography>
+      </Box>
     </Box>
   );
 }

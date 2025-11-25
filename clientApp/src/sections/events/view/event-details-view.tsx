@@ -189,8 +189,8 @@ export function EventDetailsView({event}: Props) {
 
       <EventDetailsInfo event={event} />
 
-      <Card sx={{mb: {xs: 3, md: 5}}}>
-        <Scrollbar sx={{minHeight: 108}}>
+      <Card sx={{mb: {xs: 3, md: 5}, height: 108, display: 'flex', alignItems: 'center'}}>
+        <Scrollbar>
           <Stack
             divider={<Divider orientation="vertical" flexItem sx={{borderStyle: 'dashed'}} />}
             sx={{py: 2, flexDirection: 'row'}}
