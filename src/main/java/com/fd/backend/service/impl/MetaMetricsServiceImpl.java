@@ -9,7 +9,6 @@ import com.fd.backend.config.MetaConfig;
 import com.fd.backend.entity.MetaMetric;
 import com.fd.backend.repository.MetaMetricRepository;
 import com.fd.backend.service.IMetaMetricsService;
-import jakarta.annotation.PostConstruct;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -19,6 +18,7 @@ import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.Schedules;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -32,12 +32,12 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
   private final MetaConfig metaConfig;
   private final MetaMetricRepository metaMetricRepository;
 
-  /**
-   * Run on startup (5 seconds after app starts) AND daily at 3am EU/London time
-   */
+  /** Run on startup (5 seconds after app starts) AND daily at 3am EU/London time */
   @Override
-  @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE)
-  @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
+  @Schedules({
+    @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE),
+    @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
+  })
   public void sync() {
     LocalDate latestDate = metaMetricRepository.findLatestMetricDate().orElse(null);
 

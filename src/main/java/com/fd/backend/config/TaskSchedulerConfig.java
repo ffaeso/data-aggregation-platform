@@ -3,7 +3,7 @@ package com.fd.backend.config;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.SchedulingConfigurer;
-import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 
 @Configuration
@@ -12,16 +12,18 @@ public class TaskSchedulerConfig implements SchedulingConfigurer {
 
   @Override
   public void configureTasks(ScheduledTaskRegistrar taskRegistrar) {
-    SimpleAsyncTaskScheduler scheduler = new SimpleAsyncTaskScheduler();
+    ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
 
     // thread pool configuration
     scheduler.setVirtualThreads(true);
-    scheduler.setThreadNamePrefix("scheduled-task-");
+    scheduler.setPoolSize(4);
+    scheduler.setThreadNamePrefix("bg-task-");
 
-    // graceful shutdown (allow background tasks to finish)
-    // wait up to 5 minutes for tasks to complete
-    // 5 minutes in milliseconds
-    scheduler.setTaskTerminationTimeout(300_000);
+    scheduler.initialize();
+
+    // graceful shutdown
+    scheduler.setAwaitTerminationSeconds(300);
+    scheduler.setWaitForTasksToCompleteOnShutdown(true);
 
     taskRegistrar.setTaskScheduler(scheduler);
   }

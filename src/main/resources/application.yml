@@ -22,6 +22,21 @@ spring:
     password: ${DB_PASSWORD:toor}
     driver-class-name: org.postgresql.Driver
 
+    hikari:
+      # db conn pool sizing
+      minimum-idle: 2
+      maximum-pool-size: 10
+
+      max-lifetime: 1800000
+      idle-timeout: 600000
+      connection-timeout: 20000
+
+      # keep connections alive (for scheduled jobs)
+      keepalive-time: 300000
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
+      pool-name: FundamentallyDanceHikariPool
+
   jpa:
     hibernate:
       ddl-auto: validate
