@@ -52,13 +52,12 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
     List<GoogleAnalyticsMetric> metrics = fetchMetrics(startDate, endDate);
 
     metrics.forEach(
-        metric -> {
-          googleAnalyticsMetricRepository.upsertMetric(
-              metric.getNewUsers(),
-              metric.getTotalUsers(),
-              metric.getPagePath(),
-              metric.getMetricDate());
-        });
+        metric ->
+            googleAnalyticsMetricRepository.upsertMetric(
+                metric.getNewUsers(),
+                metric.getTotalUsers(),
+                metric.getPagePath(),
+                metric.getMetricDate()));
 
     log.info("Upserted {} metrics from Google Analytics into database.", metrics.size());
   }
