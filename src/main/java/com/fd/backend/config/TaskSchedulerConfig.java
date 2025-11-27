@@ -19,11 +19,11 @@ public class TaskSchedulerConfig implements SchedulingConfigurer {
     scheduler.setPoolSize(4);
     scheduler.setThreadNamePrefix("bg-task-");
 
-    scheduler.initialize();
-
     // graceful shutdown
     scheduler.setAwaitTerminationSeconds(300);
     scheduler.setWaitForTasksToCompleteOnShutdown(true);
+
+    scheduler.initialize();
 
     taskRegistrar.setTaskScheduler(scheduler);
   }

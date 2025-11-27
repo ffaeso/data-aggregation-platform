@@ -18,7 +18,6 @@ import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.scheduling.annotation.Schedules;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -34,10 +33,8 @@ public class MetaMetricsServiceImpl implements IMetaMetricsService {
 
   /** Run on startup (5 seconds after app starts) AND daily at 3am EU/London time */
   @Override
-  @Schedules({
-    @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE),
-    @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
-  })
+  @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE)
+  @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
   public void sync() {
     LocalDate latestDate = metaMetricRepository.findLatestMetricDate().orElse(null);
 

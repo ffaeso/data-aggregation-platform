@@ -11,7 +11,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.scheduling.annotation.Schedules;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -28,10 +27,8 @@ public class GoogleAnalyticsServiceImpl implements IGoogleAnalyticsService {
    * Run on startup (5 seconds after app starts) AND daily at 3am EU/London time
    */
   @Override
-  @Schedules({
-    @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE),
+    @Scheduled(initialDelay = 5000, fixedDelay = Long.MAX_VALUE)
     @Scheduled(cron = "0 0 3 * * *", zone = "Europe/London")
-  })
   public void sync() {
     LocalDate endDate = LocalDate.now();
 
