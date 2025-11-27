@@ -3,7 +3,7 @@ import type {Event, MetaMetric, UnifiedMetric, GoogleAnalyticsMetric, EventMetri
 
 import useSWR from 'swr';
 import {sumBy} from 'es-toolkit';
-import {useState, useCallback} from 'react';
+import {useCallback} from 'react';
 import {varAlpha} from 'minimal-shared/utils';
 import {useTabs, useSetState} from 'minimal-shared/hooks';
 
@@ -108,18 +108,13 @@ export function EventDetailsView({event}: Props) {
       addToCart: m.addToCart,
     })),
   ];
-
-  const [tableData] = useState<UnifiedMetric[]>(unifiedMetrics);
-
   const dataFiltered = applyFilter({
     inputData: unifiedMetrics,
     comparator: getComparator(table.order, table.orderBy),
     filters: currentFilters,
     dateError,
   });
-
-  const dataInPage = rowInPage(dataFiltered, table.page, table.rowsPerPage);
-
+  rowInPage(dataFiltered, table.page, table.rowsPerPage);
   const canReset =
     !!currentFilters.name ||
     currentFilters.source !== 'all' ||
